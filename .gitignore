@@ -1,0 +1,27 @@
+# Ignore raw/big data
+data/csv/
+data/raw/
+data/binary/
+data/processed/disease/
+data/processed/shapefiles/
+data/processed/csv/
+data/processed/birds_species.csv
+data/processed/filtered_family_order_bird_dataset.csv
+data/processed/filtered_species_bird_dataset.csv
+data/processed/bird_species_family_order.csv
+data/processed/disease/m1train_sorted.xlsx
+data/processed/final_dataset_v2.csv
+data/processed/final_filled_dataset.csv
+data/processed/merged_dataset_v4.csv
+data/processed/merged_dataset_v5.csv
+data/processed/disease/merged_dataset_v2.csv
+data/processed/disease/merged_dataset.csv
+src/models/xgb_randforest/
+results/
+
+
+# Ignore cache files
+src/data/species_cache.sqlite
+
+# Ignore test folder
+test/
