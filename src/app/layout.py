@@ -30,7 +30,7 @@ content_area = html.Div([
         dcc.Loading(
             id="loading-legend",
             type="circle",
-            children=[html.Div(id="summary-stats", className="summary-stats")],
+            children=[html.Div(id="legend-content", className="legend-content")],
         )
     ]),
 ], className="main-content-container")
