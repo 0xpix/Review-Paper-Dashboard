@@ -13,7 +13,6 @@ def update_legend(click_data):
     """Update legend based on map click data"""
     if not click_data:
         return [html.P("Click on a country to see detailed information.", className="legend-instruction")]
-
     try:
         # Get the clicked country name
         country_name = click_data["points"][0].get("location")
