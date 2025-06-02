@@ -2,6 +2,10 @@ from dash import html, dcc
 import dash_bootstrap_components as dbc
 import src.app.components.tabs as tabs
 
+# ==================
+# Left-side content
+# ==================
+
 # Sidebar with Tabs
 sidebar = html.Div([
     html.H2("Dashboard", className="sidebar-title"),
@@ -11,7 +15,10 @@ sidebar = html.Div([
     html.Div(id="visualization-filters", children=tabs.visualization_filters, className="tab-content"),
 ], className="sidebar-container")
 
+# ==================
 # Right-side content
+# ==================
+
 content_area = html.Div([
     # Visualization Content (Initially Visible)
     html.Div(id="visualization-content", className="tab-content", children=[
@@ -23,14 +30,9 @@ content_area = html.Div([
         dcc.Loading(
             id="loading-legend",
             type="circle",
-            children=[html.Div(id="legend-content", className="legend-content")],
+            children=[html.Div(id="summary-stats", className="summary-stats")],
         )
     ]),
-
-    # Modeling Content (Initially Hidden)
-    html.Div(id="modeling-content", className="tab-content", children=[
-        html.H3("Model Training & Upload", className="modeling-title"),
-    ], style={'display': 'none'}),
 ], className="main-content-container")
 
 # Final Layout
