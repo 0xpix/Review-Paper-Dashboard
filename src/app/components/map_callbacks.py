@@ -52,10 +52,8 @@ def aggregate_country_data(filtered_data):
 
 
 @app.callback(
-    [
-        Output("choropleth-map", "figure"),
-        Output("summary-stats", "children"),
-    ],
+     Output("choropleth-map", "figure"),
+
     [
         Input("year-dropdown", "value"),
         Input("ml-category-dropdown", "value"),
@@ -63,19 +61,8 @@ def aggregate_country_data(filtered_data):
 )
 def update_map_and_stats(selected_year, selected_ml_category):
     """Update both map and summary statistics"""
-
     # Filter data
     filtered_data = filter_data(selected_year, selected_ml_category)
-
-    # Create summary statistics
-    total_studies = len(filtered_data)
-    unique_countries = len(filtered_data['Country'].dropna().unique()) if not filtered_data.empty else 0
-
-    summary_stats = html.Div([
-        html.H4("Summary", className="summary-title"),
-        html.P(f"Studies: {total_studies}", className="summary-item"),
-        html.P(f"Countries: {unique_countries}", className="summary-item"),
-    ])
 
     # Aggregate country data
     country_data = aggregate_country_data(filtered_data)
@@ -155,15 +142,9 @@ def update_map_and_stats(selected_year, selected_ml_category):
             zoom=2,
             center={"lat": 20, "lon": 0}
         ),
-        title={
-            'text': f"Bioacoustics ML Studies Distribution {f'({selected_year})' if selected_year != 'all' else '(All Years)'}",
-            'x': 0.5,
-            'xanchor': 'center',
-            'font': {'size': 16}
-        },
         margin={"r": 0, "t": 50, "l": 0, "b": 0},
         height=600,
         uirevision="constant",  # Maintains zoom/pan state
     )
 
-    return fig, summary_stats
+    return fig
