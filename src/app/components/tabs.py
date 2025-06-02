@@ -26,6 +26,4 @@ visualization_filters = html.Div([
     html.Br(className="sidebar-br"),
     html.Label("Select ML Category:", className="sidebar-label"),
     ml_category_dropdown,
-    html.Br(className="sidebar-br"),
-    html.Div(id="summary-stats", className="summary-stats"),
 ])
