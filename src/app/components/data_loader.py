@@ -1,6 +1,7 @@
 import pandas as pd
 import geopandas as gpd
 import json
+from .ml_category_processor import process_ml_categories
 
 # --- Load Excel Data ---
 DATA_PATHFILE = "data/processed/Data Extraction Table.xlsx"
@@ -79,6 +80,8 @@ def extract_countries_from_region_specific(region_specific):
     return mapped_countries
 
 # Add mapped countries to the data
+
+
 def add_country_columns(df):
     """Add country information to the dataframe"""
     df = df.copy()
@@ -102,7 +105,9 @@ def add_country_columns(df):
     return pd.DataFrame(exploded_data)
 
 # Process the data
-processed_data = add_country_columns(data)
+# First split ML categories, then add country columns
+ml_split_data = process_ml_categories(data, method='split', standardize=True)
+processed_data = add_country_columns(ml_split_data)
 
 # Keep only the essential columns for the shapefile
 country_gdf = gdf[['NAME', 'SOVEREIGNT', 'geometry']].copy()
@@ -112,4 +117,5 @@ geojson_data = country_gdf.__geo_interface__
 
 # --- Extract Variables ---
 years = sorted(data['Year'].unique())
-ml_categories = sorted(data['ML Algorithm Category'].unique())
+# Use the processed data to get unique ML categories after splitting
+ml_categories = sorted(ml_split_data['ML Algorithm Category'].unique())
