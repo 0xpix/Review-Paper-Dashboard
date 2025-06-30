@@ -117,5 +117,9 @@ geojson_data = country_gdf.__geo_interface__
 
 # --- Extract Variables ---
 years = sorted(data['Year'].unique())
+
 # Use the processed data to get unique ML categories after splitting
 ml_categories = sorted(ml_split_data['ML Algorithm Category'].unique())
+
+columns = data.columns.tolist()
+relevent_cols = columns[5:]
