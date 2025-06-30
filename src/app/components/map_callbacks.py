@@ -1,13 +1,65 @@
 import plotly.graph_objects as go
-from dash import Input, Output, html
+from dash import Input, Output, html, dcc
 import pandas as pd
 import numpy as np
 from src.app.app import app
-from src.app.components.data_loader import processed_data, country_gdf, geojson_data
+from src.app.components.data_loader import processed_data, country_gdf, geojson_data, ml_categories
 
+@app.callback(
+    Output("conditional-dropdowns", "children"),
+    Input("variables-dropdown", "value")
+)
+def show_variable_dropdowns(variables_selected):
+    if not variables_selected:
+        return []
 
-def filter_data(selected_year, selected_ml_category):
-    """Filter data based on selected year and ML category"""
+    children = []
+
+    if "ml_categories" in variables_selected:
+        children.append(html.Div([
+            html.Label("Select ML Category:", className="sidebar-label"),
+            dcc.Dropdown(
+                id="ml-category-dropdown",
+                options=[{"label": "All Categories", "value": "all"}] +
+                        [{"label": cat, "value": cat} for cat in ml_categories],
+                value="all",
+                clearable=False
+            ),
+            html.Br(className="sidebar-br")
+        ]))
+
+    if "region" in variables_selected:
+        children.append(html.Div([
+            html.Label("Select Region:", className="sidebar-label"),
+            dcc.Dropdown(
+                id="region-dropdown",
+                options=[{"label": "All Regions", "value": "all"}] +
+                        [{"label": region, "value": region} for region in
+                         sorted(processed_data['Region Broad'].dropna().unique())],
+                value="all",
+                clearable=False
+            ),
+            html.Br(className="sidebar-br")
+        ]))
+
+    if "taxa" in variables_selected:
+        children.append(html.Div([
+            html.Label("Select Taxa:", className="sidebar-label"),
+            dcc.Dropdown(
+                id="taxa-dropdown",
+                options=[{"label": "All Taxa", "value": "all"}] +
+                        [{"label": taxa, "value": taxa} for taxa in
+                         sorted(processed_data['Taxa'].dropna().unique())],
+                value="all",
+                clearable=False
+            ),
+            html.Br(className="sidebar-br")
+        ]))
+
+    return children
+
+def filter_data(selected_year, selected_ml_category=None, selected_region=None, selected_taxa=None):
+    """Filter data based on selected filters"""
     filtered_data = processed_data.copy()
 
     # Filter by year
@@ -15,8 +67,16 @@ def filter_data(selected_year, selected_ml_category):
         filtered_data = filtered_data[filtered_data["Year"] == selected_year]
 
     # Filter by ML category
-    if selected_ml_category != "all":
+    if selected_ml_category and selected_ml_category != "all":
         filtered_data = filtered_data[filtered_data["ML Algorithm Category"] == selected_ml_category]
+
+    # Filter by region
+    if selected_region and selected_region != "all":
+        filtered_data = filtered_data[filtered_data["Region Broad"] == selected_region]
+
+    # Filter by taxa
+    if selected_taxa and selected_taxa != "all":
+        filtered_data = filtered_data[filtered_data["Taxa"] == selected_taxa]
 
     return filtered_data
 
@@ -52,17 +112,37 @@ def aggregate_country_data(filtered_data):
 
 
 @app.callback(
-     Output("choropleth-map", "figure"),
-
+    Output("choropleth-map", "figure"),
     [
         Input("year-dropdown", "value"),
-        Input("ml-category-dropdown", "value"),
+        Input("conditional-dropdowns", "children")
     ]
 )
-def update_map_and_stats(selected_year, selected_ml_category):
-    """Update both map and summary statistics"""
+def update_map(selected_year, conditional_children):
+    """Update map based on all selected filters"""
+
+    # Extract filter values from conditional dropdowns
+    selected_ml_category = None
+    selected_region = None
+    selected_taxa = None
+
+    if conditional_children:
+        for child in conditional_children:
+            if child and 'props' in child and 'children' in child['props']:
+                for subchild in child['props']['children']:
+                    if (isinstance(subchild, dict) and
+                        'props' in subchild and
+                        'id' in subchild['props']):
+
+                        if subchild['props']['id'] == 'ml-category-dropdown':
+                            selected_ml_category = subchild['props'].get('value', 'all')
+                        elif subchild['props']['id'] == 'region-dropdown':
+                            selected_region = subchild['props'].get('value', 'all')
+                        elif subchild['props']['id'] == 'taxa-dropdown':
+                            selected_taxa = subchild['props'].get('value', 'all')
+
     # Filter data
-    filtered_data = filter_data(selected_year, selected_ml_category)
+    filtered_data = filter_data(selected_year, selected_ml_category, selected_region, selected_taxa)
 
     # Aggregate country data
     country_data = aggregate_country_data(filtered_data)
