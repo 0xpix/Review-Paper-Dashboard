@@ -10,6 +10,13 @@ year_dropdown = dcc.Dropdown(
     clearable=False,
 )
 
+variables_dropdown = dcc.Dropdown(
+    id="variables-dropdown",
+    options=[{"label": var, "value": var} for var in dl.relevent_cols],
+    value="Please Select the variables",
+    clearable=False,
+    multi=True
+)
 # ML Category dropdown
 ml_category_dropdown = dcc.Dropdown(
     id="ml-category-dropdown",
@@ -23,6 +30,9 @@ visualization_filters = html.Div([
     html.Br(className="sidebar-br"),
     html.Label("Select Year:", className="sidebar-label"),
     year_dropdown,
+    html.Br(className="sidebar-br"),
+    html.Label("Select Variables:", className="sidebar-label"),
+    variables_dropdown,
     html.Br(className="sidebar-br"),
     html.Label("Select ML Category:", className="sidebar-label"),
     ml_category_dropdown,
