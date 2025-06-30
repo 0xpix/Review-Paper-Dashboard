@@ -12,11 +12,18 @@ year_dropdown = dcc.Dropdown(
 
 variables_dropdown = dcc.Dropdown(
     id="variables-dropdown",
-    options=[{"label": var, "value": var} for var in dl.relevent_cols],
-    value="Please Select the variables",
-    clearable=False,
+    options=[
+        {"label": "ML Algorithm Categories", "value": "ml_categories"},
+        {"label": "Year", "value": "year"},
+        {"label": "Region", "value": "region"},
+        {"label": "Taxa", "value": "taxa"},
+    ],
+    value=[],
+    placeholder="Select variables to filter by...",
+    clearable=True,
     multi=True
 )
+
 # ML Category dropdown
 ml_category_dropdown = dcc.Dropdown(
     id="ml-category-dropdown",
@@ -31,9 +38,8 @@ visualization_filters = html.Div([
     html.Label("Select Year:", className="sidebar-label"),
     year_dropdown,
     html.Br(className="sidebar-br"),
-    html.Label("Select Variables:", className="sidebar-label"),
+    html.Label("Select Additional Filters:", className="sidebar-label"),
     variables_dropdown,
     html.Br(className="sidebar-br"),
-    html.Label("Select ML Category:", className="sidebar-label"),
-    ml_category_dropdown,
+    html.Div(id="conditional-dropdowns")
 ])
