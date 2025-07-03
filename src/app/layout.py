@@ -37,6 +37,13 @@ content_area = html.Div([
 
 # Final Layout
 layout = html.Div([
+    # Store for filter values
+    dcc.Store(id="filter-store", data={
+        "year": "all",
+        "ml_category": "all",
+        "region": "all",
+        "taxa": "all"
+    }),
     sidebar,
     content_area
 ], className="parent-container")
