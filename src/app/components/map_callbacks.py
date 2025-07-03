@@ -1,5 +1,5 @@
 import plotly.graph_objects as go
-from dash import Input, Output, html, dcc
+from dash import Input, Output, State, html, dcc
 import pandas as pd
 import numpy as np
 from src.app.app import app
@@ -56,6 +56,81 @@ def show_variable_dropdowns(variables_selected):
 
     return children
 
+
+# Callback to update filter store when main dropdowns change
+@app.callback(
+    Output("filter-store", "data"),
+    [
+        Input("year-dropdown", "value"),
+        Input("variables-dropdown", "value")
+    ],
+    [
+        State("filter-store", "data")
+    ]
+)
+def update_filter_store_main(year_value, variables_selected, current_store):
+    """Update the filter store when main dropdowns change"""
+    # Start with current store data or defaults
+    new_store = current_store.copy() if current_store else {
+        "year": "all",
+        "ml_category": "all",
+        "region": "all",
+        "taxa": "all"
+    }
+
+    # Update year (always available)
+    new_store["year"] = year_value if year_value is not None else "all"
+
+    # Reset other filters if they're not selected in variables dropdown
+    if not variables_selected or "ml_categories" not in variables_selected:
+        new_store["ml_category"] = "all"
+    if not variables_selected or "region" not in variables_selected:
+        new_store["region"] = "all"
+    if not variables_selected or "taxa" not in variables_selected:
+        new_store["taxa"] = "all"
+
+    return new_store
+
+
+# Separate callbacks for dynamic dropdowns
+@app.callback(
+    Output("filter-store", "data", allow_duplicate=True),
+    [Input("ml-category-dropdown", "value")],
+    [State("filter-store", "data")],
+    prevent_initial_call=True
+)
+def update_ml_category_filter(value, current_store):
+    """Update ML category filter"""
+    new_store = current_store.copy() if current_store else {"year": "all", "ml_category": "all", "region": "all", "taxa": "all"}
+    new_store["ml_category"] = value if value is not None else "all"
+    return new_store
+
+
+@app.callback(
+    Output("filter-store", "data", allow_duplicate=True),
+    [Input("region-dropdown", "value")],
+    [State("filter-store", "data")],
+    prevent_initial_call=True
+)
+def update_region_filter(value, current_store):
+    """Update region filter"""
+    new_store = current_store.copy() if current_store else {"year": "all", "ml_category": "all", "region": "all", "taxa": "all"}
+    new_store["region"] = value if value is not None else "all"
+    return new_store
+
+
+@app.callback(
+    Output("filter-store", "data", allow_duplicate=True),
+    [Input("taxa-dropdown", "value")],
+    [State("filter-store", "data")],
+    prevent_initial_call=True
+)
+def update_taxa_filter(value, current_store):
+    """Update taxa filter"""
+    new_store = current_store.copy() if current_store else {"year": "all", "ml_category": "all", "region": "all", "taxa": "all"}
+    new_store["taxa"] = value if value is not None else "all"
+    return new_store
+
 def filter_data(selected_year, selected_ml_category=None, selected_region=None, selected_taxa=None):
     """Filter data based on selected filters"""
     filtered_data = processed_data.copy()
@@ -74,7 +149,7 @@ def filter_data(selected_year, selected_ml_category=None, selected_region=None, 
 
     # Filter by taxa
     if selected_taxa and selected_taxa != "all":
-        filtered_data = filtered_data[filtered_data["Taxa"] == selected_taxa]
+        filtered_data = filtered_data[filtered_data["Taxa Order List"] == selected_taxa]
 
     return filtered_data
 
@@ -112,32 +187,17 @@ def aggregate_country_data(filtered_data):
 @app.callback(
     Output("choropleth-map", "figure"),
     [
-        Input("year-dropdown", "value"),
-        Input("conditional-dropdowns", "children")
+        Input("filter-store", "data")
     ]
 )
-def update_map(selected_year, conditional_children):
+def update_map(filter_data_store):
     """Update map based on all selected filters"""
 
-    # Extract filter values from conditional dropdowns
-    selected_ml_category = None
-    selected_region = None
-    selected_taxa = None
-
-    if conditional_children:
-        for child in conditional_children:
-            if child and 'props' in child and 'children' in child['props']:
-                for subchild in child['props']['children']:
-                    if (isinstance(subchild, dict) and
-                        'props' in subchild and
-                        'id' in subchild['props']):
-
-                        if subchild['props']['id'] == 'ml-category-dropdown':
-                            selected_ml_category = subchild['props'].get('value', 'all')
-                        elif subchild['props']['id'] == 'region-dropdown':
-                            selected_region = subchild['props'].get('value', 'all')
-                        elif subchild['props']['id'] == 'taxa-dropdown':
-                            selected_taxa = subchild['props'].get('value', 'all')
+    # Extract filter values from store
+    selected_year = filter_data_store.get("year", "all")
+    selected_ml_category = filter_data_store.get("ml_category", "all")
+    selected_region = filter_data_store.get("region", "all")
+    selected_taxa = filter_data_store.get("taxa", "all")
 
     # Filter data
     filtered_data = filter_data(selected_year, selected_ml_category, selected_region, selected_taxa)
