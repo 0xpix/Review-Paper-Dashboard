@@ -6,6 +6,7 @@ from src.app.app import app
 from src.app.layout import layout
 import src.app.components.map_callbacks
 import src.app.components.legend_callbacks
+import src.app.components.sidebar_callbacks
 
 app.layout = layout
 
