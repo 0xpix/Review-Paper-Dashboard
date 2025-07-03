@@ -3,7 +3,7 @@ from dash import Input, Output, html, dcc
 import pandas as pd
 import numpy as np
 from src.app.app import app
-from src.app.components.data_loader import processed_data, country_gdf, geojson_data, ml_categories
+from src.app.components.data_loader import processed_data, country_gdf, geojson_data, ml_categories, taxa_options
 
 @app.callback(
     Output("conditional-dropdowns", "children"),
@@ -47,9 +47,7 @@ def show_variable_dropdowns(variables_selected):
             html.Label("Select Taxa:", className="sidebar-label"),
             dcc.Dropdown(
                 id="taxa-dropdown",
-                options=[{"label": "All Taxa", "value": "all"}] +
-                        [{"label": taxa, "value": taxa} for taxa in
-                         sorted(processed_data['Taxa'].dropna().unique())],
+                options=taxa_options,
                 value="all",
                 clearable=False
             ),
