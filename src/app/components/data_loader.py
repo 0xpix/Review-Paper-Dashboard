@@ -107,7 +107,15 @@ def add_country_columns(df):
 # Process the data
 # First split ML categories, then add country columns
 ml_split_data = process_ml_categories(data, method='split', standardize=True)
-processed_data = add_country_columns(ml_split_data)
+data_with_countries = add_country_columns(ml_split_data)
+
+# Fix taxa order duplicates and explode
+data_with_countries['Taxa Order List'] = (
+    data_with_countries['Taxa Order']
+    .str.split(r'[;,]')
+    .apply(lambda x: [t.strip().capitalize() for t in x if t.strip()])
+)
+processed_data = data_with_countries.explode('Taxa Order List').reset_index(drop=True)
 
 # Keep only the essential columns for the shapefile
 country_gdf = gdf[['NAME', 'SOVEREIGNT', 'geometry']].copy()
@@ -124,12 +132,6 @@ ml_categories = sorted(ml_split_data['ML Algorithm Category'].unique())
 columns = data.columns.tolist()
 relevent_cols = columns[5:]
 
-# Fix taxa order duplicates 
-processed_data['Taxa Order List'] = (
-    data['Taxa Order']
-    .str.split(r'[;,]')
-    .apply(lambda x: [t.strip().capitalize() for t in x if t.strip()])
-)
-processed_data_taxa = processed_data.explode('Taxa Order List').reset_index(drop=True)
-taxa_order = sorted(processed_data_taxa['Taxa Order List'].dropna().unique())
+# Get taxa options from exploded data
+taxa_order = sorted(processed_data['Taxa Order List'].dropna().unique())
 taxa_options = [{"label": "All Taxa", "value": "all"}] + [{"label": t, "value": t} for t in taxa_order]
