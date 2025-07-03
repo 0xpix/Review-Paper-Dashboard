@@ -9,10 +9,8 @@ import src.app.components.tabs as tabs
 # Sidebar with Tabs
 sidebar = html.Div([
     html.H2("Dashboard", className="sidebar-title"),
-    html.Div(id="filters-container", className="filters-container"),
-
-    # Visualization Filters (Initially Visible)
-    html.Div(id="visualization-filters", children=tabs.visualization_filters, className="tab-content"),
+    tabs.sidebar_tabs,
+    tabs.sidebar_tab_content
 ], className="sidebar-container")
 
 # ==================
@@ -20,19 +18,8 @@ sidebar = html.Div([
 # ==================
 
 content_area = html.Div([
-    # Visualization Content (Initially Visible)
-    html.Div(id="visualization-content", className="tab-content", children=[
-        dcc.Loading(
-            id="loading-map",
-            type="circle",
-            children=[dcc.Graph(id="choropleth-map", className="choropleth-map", config={"scrollZoom": True})],
-        ),
-        dcc.Loading(
-            id="loading-legend",
-            type="circle",
-            children=[html.Div(id="legend-content", className="legend-content")],
-        )
-    ]),
+    # Dynamic content that changes based on active tab
+    html.Div(id="main-content", className="tab-content")
 ], className="main-content-container")
 
 # Final Layout
