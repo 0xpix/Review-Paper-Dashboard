@@ -123,3 +123,13 @@ ml_categories = sorted(ml_split_data['ML Algorithm Category'].unique())
 
 columns = data.columns.tolist()
 relevent_cols = columns[5:]
+
+# Fix taxa order duplicates 
+processed_data['Taxa Order List'] = (
+    data['Taxa Order']
+    .str.split(r'[;,]')
+    .apply(lambda x: [t.strip().capitalize() for t in x if t.strip()])
+)
+processed_data_taxa = processed_data.explode('Taxa Order List').reset_index(drop=True)
+taxa_order = sorted(processed_data_taxa['Taxa Order List'].dropna().unique())
+taxa_options = [{"label": "All Taxa", "value": "all"}] + [{"label": t, "value": t} for t in taxa_order]
