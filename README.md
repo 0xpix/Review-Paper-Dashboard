@@ -50,7 +50,7 @@ make dashboard
 
   * [x] Algorithm type
   * [ ] Method filters
-  * [ ] Taxa/species (hierarchical)
+  * [x] Taxa/species (hierarchical)
   * [ ] Region filters (broad & specific)
   * [x] Year range slider
   * [ ] Data availability & quality thresholds
