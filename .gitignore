@@ -22,6 +22,7 @@ results/
 
 # Ignore cache files
 src/data/species_cache.sqlite
+.ipynb_checkpoints
 
 # Ignore test folder
 test/
