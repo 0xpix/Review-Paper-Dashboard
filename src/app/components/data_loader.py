@@ -81,7 +81,6 @@ def extract_countries_from_region_specific(region_specific):
 
 # Add mapped countries to the data
 
-
 def add_country_columns(df):
     """Add country information to the dataframe"""
     df = df.copy()
