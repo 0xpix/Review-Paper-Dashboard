@@ -1,5 +1,4 @@
 from dash import html, dcc
-import dash_bootstrap_components as dbc
 import src.app.components.tabs as tabs
 
 # ==================
