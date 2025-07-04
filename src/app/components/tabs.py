@@ -14,7 +14,6 @@ variables_dropdown = dcc.Dropdown(
     options=[  # type: ignore
         {"label": "ML Algorithm Categories", "value": "ml_categories"},
         {"label": "ML Algorithm Methods", "value": "ml_methods"},
-        {"label": "Year Range", "value": "year_range"},
         {"label": "Region (Broad)", "value": "region_broad"},
         {"label": "Region (Specific)", "value": "region_specific"},
         {"label": "Taxa", "value": "taxa"},
