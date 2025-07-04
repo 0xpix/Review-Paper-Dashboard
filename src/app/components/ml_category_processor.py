@@ -1,6 +1,5 @@
 import pandas as pd
-import numpy as np
-from typing import List, Dict, Union
+from typing import List, Dict
 
 class MLCategoryProcessor:
     """
@@ -87,7 +86,12 @@ class MLCategoryProcessor:
         for idx, row in data.iterrows():
             ml_category = row[self.category_column]
 
-            if pd.isna(ml_category):
+            try:
+                is_null = pd.isna(ml_category) or str(ml_category).strip() == ''  # type: ignore
+            except:
+                is_null = ml_category is None or str(ml_category).strip() == ''
+
+            if is_null:  # type: ignore
                 # Keep rows with NaN categories
                 exploded_rows.append(row)
             else:
@@ -133,7 +137,7 @@ class MLCategoryProcessor:
 
         return data
 
-    def get_primary_category(self, priority_order: List[str] = None, standardize: bool = True) -> pd.DataFrame:
+    def get_primary_category(self, priority_order: List[str] | None = None, standardize: bool = True) -> pd.DataFrame:
         """
         Extract the primary category based on a priority order.
 
@@ -211,7 +215,7 @@ class MLCategoryProcessor:
 
         # Multi-category detection
         multi_category_mask = self.data[self.category_column].str.contains(',', na=False)
-        multi_category_count = multi_category_mask.sum()
+        multi_category_count = int(multi_category_mask.sum())
 
         # Category frequency (after splitting)
         split_data = self.split_into_separate_rows()
