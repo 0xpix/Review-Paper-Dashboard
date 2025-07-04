@@ -1,7 +1,6 @@
 import plotly.graph_objects as go
 from dash import Input, Output, State, html, dcc
 import pandas as pd
-import numpy as np
 from src.app.app import app
 from src.app.components.data_loader import processed_data, country_gdf, geojson_data, ml_categories, taxa_options
 
@@ -21,7 +20,7 @@ def show_variable_dropdowns(variables_selected):
             dcc.Dropdown(
                 id="ml-category-dropdown",
                 options=[{"label": "All Categories", "value": "all"}] +
-                        [{"label": cat, "value": cat} for cat in ml_categories],
+                        [{"label": str(cat), "value": str(cat)} for cat in ml_categories],  # type: ignore
                 value="all",
                 clearable=False
             ),
@@ -34,8 +33,8 @@ def show_variable_dropdowns(variables_selected):
             dcc.Dropdown(
                 id="region-dropdown",
                 options=[{"label": "All Regions", "value": "all"}] +
-                        [{"label": region, "value": region} for region in
-                         sorted(processed_data['Region Broad'].dropna().unique())],
+                        [{"label": str(region), "value": str(region)} for region in
+                         sorted(processed_data['Region Broad'].dropna().unique())],  # type: ignore
                 value="all",
                 clearable=False
             ),
@@ -47,7 +46,7 @@ def show_variable_dropdowns(variables_selected):
             html.Label("Select Taxa:", className="sidebar-label"),
             dcc.Dropdown(
                 id="taxa-dropdown",
-                options=taxa_options,
+                options=taxa_options,  # type: ignore
                 value="all",
                 clearable=False
             ),
@@ -235,12 +234,18 @@ def update_map(filter_data_store):
                 text += f"Studies: {row['study_count']}<br>"
 
                 # Add years if available
-                years = eval(row['Year']) if row['Year'] != '' and row['Year'] != 'nan' else []
+                try:
+                    years = eval(str(row['Year'])) if str(row['Year']) not in ['', 'nan', 'None'] else []
+                except:
+                    years = []
                 if years:
                     text += f"Years: {', '.join(map(str, sorted(set(years))))}<br>"
 
                 # Add ML categories if available
-                ml_cats = eval(row['ML Algorithm Category']) if row['ML Algorithm Category'] != '' and row['ML Algorithm Category'] != 'nan' else []
+                try:
+                    ml_cats = eval(str(row['ML Algorithm Category'])) if str(row['ML Algorithm Category']) not in ['', 'nan', 'None'] else []
+                except:
+                    ml_cats = []
                 if ml_cats:
                     unique_cats = list(set(ml_cats))
                     text += f"ML Categories: {', '.join(unique_cats)}"
