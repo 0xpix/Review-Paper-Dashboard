@@ -1,10 +1,11 @@
-from dash import Input, Output, html, dcc, callback
+from dash import Input, Output, State, html, dcc
 import plotly.graph_objects as go
 import plotly.express as px
-import pandas as pd
 from src.app.app import app
 from src.app.components.data_loader import processed_data
 import src.app.components.tabs as tabs
+
+
 
 
 @app.callback(
@@ -65,20 +66,28 @@ def render_main_content(active_tab):
 
 @app.callback(
     Output("main-chart", "figure"),
+    [Input("sidebar-tabs", "value")],
     [
-        Input("chart-type-dropdown", "value"),
-        Input("chart-year-filter", "value"),
-        Input("chart-ml-filter", "value"),
-        Input("chart-region-filter", "value"),
-        Input("chart-taxa-filter", "value"),
-        Input("sidebar-tabs", "value")
-    ]
+        State("chart-type-dropdown", "value"),
+        State("chart-year-filter", "value"),
+        State("chart-ml-filter", "value"),
+        State("chart-region-filter", "value"),
+        State("chart-taxa-filter", "value")
+    ],
+    prevent_initial_call=True
 )
-def update_main_chart(chart_type, year_filter, ml_filter, region_filter, taxa_filter, active_tab):
+def update_main_chart(active_tab, chart_type, year_filter, ml_filter, region_filter, taxa_filter):
     """Update main chart based on chart filters"""
     # Only update when charts tab is active
     if active_tab != "charts":
         return go.Figure()
+
+    # Use default values if State values are None (when elements don't exist)
+    chart_type = chart_type or "time_trend"
+    year_filter = year_filter or "all"
+    ml_filter = ml_filter or "all"
+    region_filter = region_filter or "all"
+    taxa_filter = taxa_filter or "all"
 
     # Filter data based on chart filters
     filtered_data = processed_data.copy()
@@ -105,6 +114,27 @@ def update_main_chart(chart_type, year_filter, ml_filter, region_filter, taxa_fi
         return create_heatmap_chart(filtered_data)
     else:
         return go.Figure()
+
+
+# Callback to update chart when chart filters change (only when charts tab is active)
+@app.callback(
+    Output("main-chart", "figure", allow_duplicate=True),
+    [
+        Input("chart-type-dropdown", "value"),
+        Input("chart-year-filter", "value"),
+        Input("chart-ml-filter", "value"),
+        Input("chart-region-filter", "value"),
+        Input("chart-taxa-filter", "value")
+    ],
+    [State("sidebar-tabs", "value")],
+    prevent_initial_call=True
+)
+def update_chart_on_filter_change(chart_type, year_filter, ml_filter, region_filter, taxa_filter, active_tab):
+    """Update chart when filter values change, but only if charts tab is active"""
+    if active_tab != "charts":
+        return go.Figure()
+
+    return update_main_chart("charts", chart_type, year_filter, ml_filter, region_filter, taxa_filter)
 
 
 def create_time_trend_chart(data):
