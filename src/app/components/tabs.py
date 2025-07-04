@@ -1,21 +1,17 @@
 from dash import html, dcc
-import dash_bootstrap_components as dbc
-import plotly.graph_objects as go
-import plotly.express as px
-import pandas as pd
 import src.app.components.data_loader as dl
 
 # Year dropdown
 year_dropdown = dcc.Dropdown(
     id="year-dropdown",
-    options=[{"label": str(year), "value": year} for year in dl.years] + [{"label": "All Years", "value": "all"}],
+    options=[{"label": str(year), "value": year} for year in dl.years] + [{"label": "All Years", "value": "all"}],  # type: ignore
     value="all",
     clearable=False,
 )
 
 variables_dropdown = dcc.Dropdown(
     id="variables-dropdown",
-    options=[
+    options=[  # type: ignore
         {"label": "ML Algorithm Categories", "value": "ml_categories"},
         {"label": "Year", "value": "year"},
         {"label": "Region", "value": "region"},
@@ -30,7 +26,7 @@ variables_dropdown = dcc.Dropdown(
 # ML Category dropdown
 ml_category_dropdown = dcc.Dropdown(
     id="ml-category-dropdown",
-    options=[{"label": "All Categories", "value": "all"}] + [{"label": cat, "value": cat} for cat in dl.ml_categories],
+    options=[{"label": "All Categories", "value": "all"}] + [{"label": str(cat), "value": str(cat)} for cat in dl.ml_categories],  # type: ignore
     value="all",
     clearable=False,
 )
@@ -55,7 +51,7 @@ charts_content = html.Div([
         html.Label("Select Chart Type:", className="sidebar-label"),
         dcc.Dropdown(
             id="chart-type-dropdown",
-            options=[
+            options=[  # type: ignore
                 {"label": "Studies Over Time", "value": "time_trend"},
                 {"label": "ML Categories Distribution", "value": "ml_categories"},
                 {"label": "Regional Distribution", "value": "regions"},
@@ -69,7 +65,7 @@ charts_content = html.Div([
         html.Label("Filter by Year:", className="sidebar-label"),
         dcc.Dropdown(
             id="chart-year-filter",
-            options=[{"label": str(year), "value": year} for year in dl.years] + [{"label": "All Years", "value": "all"}],
+            options=[{"label": str(year), "value": year} for year in dl.years] + [{"label": "All Years", "value": "all"}],  # type: ignore
             value="all",
             clearable=False
         ),
@@ -77,7 +73,7 @@ charts_content = html.Div([
         html.Label("Filter by ML Category:", className="sidebar-label"),
         dcc.Dropdown(
             id="chart-ml-filter",
-            options=[{"label": "All Categories", "value": "all"}] + [{"label": cat, "value": cat} for cat in dl.ml_categories],
+            options=[{"label": "All Categories", "value": "all"}] + [{"label": str(cat), "value": str(cat)} for cat in dl.ml_categories],  # type: ignore
             value="all",
             clearable=False
         ),
@@ -85,7 +81,7 @@ charts_content = html.Div([
         html.Label("Filter by Region:", className="sidebar-label"),
         dcc.Dropdown(
             id="chart-region-filter",
-            options=[{"label": "All Regions", "value": "all"}] + [{"label": region, "value": region} for region in sorted(dl.processed_data['Region Broad'].dropna().unique())],
+            options=[{"label": "All Regions", "value": "all"}] + [{"label": str(region), "value": str(region)} for region in sorted(dl.processed_data['Region Broad'].dropna().unique())],  # type: ignore
             value="all",
             clearable=False
         ),
@@ -93,7 +89,7 @@ charts_content = html.Div([
         html.Label("Filter by Taxa:", className="sidebar-label"),
         dcc.Dropdown(
             id="chart-taxa-filter",
-            options=dl.taxa_options,
+            options=dl.taxa_options,  # type: ignore
             value="all",
             clearable=False
         )
