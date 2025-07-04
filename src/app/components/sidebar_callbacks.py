@@ -137,8 +137,8 @@ def create_time_trend_chart(data):
         paper_bgcolor='white'
     )
 
-    fig.update_xaxis(showgrid=True, gridwidth=1, gridcolor='lightgray')
-    fig.update_yaxis(showgrid=True, gridwidth=1, gridcolor='lightgray')
+    fig.update_xaxes(showgrid=True, gridwidth=1, gridcolor='lightgray')
+    fig.update_yaxes(showgrid=True, gridwidth=1, gridcolor='lightgray')
 
     return fig
 
@@ -173,8 +173,8 @@ def create_ml_categories_chart(data):
         paper_bgcolor='white'
     )
 
-    fig.update_xaxis(showgrid=True, gridwidth=1, gridcolor='lightgray', tickangle=45)
-    fig.update_yaxis(showgrid=True, gridwidth=1, gridcolor='lightgray')
+    fig.update_xaxes(showgrid=True, gridwidth=1, gridcolor='lightgray', tickangle=45)
+    fig.update_yaxes(showgrid=True, gridwidth=1, gridcolor='lightgray')
 
     return fig
 
@@ -233,8 +233,8 @@ def create_taxa_chart(data):
         paper_bgcolor='white'
     )
 
-    fig.update_xaxis(showgrid=True, gridwidth=1, gridcolor='lightgray')
-    fig.update_yaxis(showgrid=True, gridwidth=1, gridcolor='lightgray')
+    fig.update_xaxes(showgrid=True, gridwidth=1, gridcolor='lightgray')
+    fig.update_yaxes(showgrid=True, gridwidth=1, gridcolor='lightgray')
 
     return fig
 
