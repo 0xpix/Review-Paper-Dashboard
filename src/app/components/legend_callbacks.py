@@ -1,6 +1,5 @@
 from dash import Input, Output, html
 from src.app.app import app
-import pandas as pd
 
 @app.callback(
     Output('legend-content', 'children'),
@@ -27,8 +26,8 @@ def update_legend(click_data):
             if not country_data.empty:
                 # Calculate statistics for this country
                 total_studies = len(country_data)
-                unique_years = sorted(country_data['Year'].unique())
-                ml_categories = country_data['ML Algorithm Category'].value_counts()
+                unique_years = sorted(country_data['Year'].unique())  # type: ignore
+                ml_categories = country_data['ML Algorithm Category'].value_counts()  # type: ignore
 
                 # Create legend content
                 legend_content = [
@@ -46,7 +45,7 @@ def update_legend(click_data):
                     )
 
                 # Add sample paper titles
-                sample_papers = country_data['Title'].head(3).tolist()
+                sample_papers = country_data['Title'].head(3).tolist()  # type: ignore
                 if sample_papers:
                     legend_content.extend([
                         html.Hr(),
