@@ -27,8 +27,20 @@ layout = html.Div([
     dcc.Store(id="filter-store", data={
         "year": "all",
         "ml_category": "all",
-        "region": "all",
-        "taxa": "all"
+        "ml_methods": ["all"],
+        "year_range": [2010, 2024],  # Default range, will be updated by data_loader
+        "region_broad": "all",
+        "region_specific": "all",
+        "taxa": "all",
+        "species": "all",
+        "data_availability": "all",
+        "evaluation_method": "all",
+        "data_representation": "all",
+        "preprocessing_methods": ["all"],
+        "search_text": "",
+        "boolean_search": "",
+        # Quality thresholds will be added dynamically
+        # Dataset ranges will be added dynamically
     }),
     sidebar,
     content_area
