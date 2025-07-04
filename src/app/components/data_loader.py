@@ -1,6 +1,5 @@
 import pandas as pd
 import geopandas as gpd
-import json
 from .ml_category_processor import process_ml_categories
 
 # --- Load Excel Data ---
