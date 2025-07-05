@@ -133,3 +133,99 @@ relevent_cols = columns[5:]
 # Get taxa options from exploded data
 taxa_order = sorted(processed_data['Taxa Order List'].dropna().unique())
 taxa_options = [{"label": "All Taxa", "value": "all"}] + [{"label": t, "value": t} for t in taxa_order]
+
+# --- Extract Additional Filter Options ---
+
+# ML Algorithm Specific options
+def extract_ml_specific_options(data):
+    """Extract unique ML algorithm specific methods"""
+    ml_specific = []
+    for item in data['ML Algorithm Specific'].dropna():
+        # Split by semicolon and comma, clean up
+        methods = [m.strip() for m in str(item).replace(';', ',').split(',')]
+        ml_specific.extend([m for m in methods if m])
+    return sorted(list(set(ml_specific)))
+
+ml_specific_methods = extract_ml_specific_options(data)
+ml_specific_options = [{"label": "All Methods", "value": "all"}] + [{"label": m, "value": m} for m in ml_specific_methods]
+
+# Species options (hierarchical with taxa)
+species_by_taxa = {}
+for taxa in taxa_order:
+    if taxa and taxa != 'all':
+        taxa_data = processed_data[processed_data['Taxa Order List'] == taxa]
+        species = sorted(taxa_data['Species'].dropna().unique())
+        species_by_taxa[taxa] = [{"label": "All Species", "value": "all"}] + [{"label": s, "value": s} for s in species]
+
+# Region options
+region_broad_options = [{"label": "All Regions", "value": "all"}] + [
+    {"label": r, "value": r} for r in sorted(data['Region Broad'].dropna().unique())
+]
+
+region_specific_options = [{"label": "All Specific Regions", "value": "all"}] + [
+    {"label": r, "value": r} for r in sorted(data['Region Specific'].dropna().unique())
+]
+
+# Data availability options
+data_availability_options = [{"label": "All Availability", "value": "all"}] + [
+    {"label": da, "value": da} for da in sorted(data['Data Availability'].dropna().unique())
+]
+
+# Year range for slider
+year_min = int(data['Year'].min())
+year_max = int(data['Year'].max())
+year_marks = {year: str(year) for year in range(year_min, year_max + 1, 2)}
+
+# Performance metrics ranges (for quality thresholds)
+performance_metrics = ['Accuracy', 'Precision', 'Recall', 'Specificity', 'F1 Score', 'UAR']
+metric_ranges = {}
+for metric in performance_metrics:
+    if metric in data.columns:
+        metric_series = data[metric]
+        metric_data = pd.to_numeric(metric_series, errors='coerce').dropna()
+        if len(metric_data) > 0:
+            metric_ranges[metric] = {
+                'min': float(metric_data.min()),
+                'max': float(metric_data.max()),
+                'step': 0.01
+            }
+
+# Dataset size ranges
+dataset_size_columns = ['Dataset Size Train', 'Dataset Size Validation', 'Dataset Size Testing', 'Total Duration Hours']
+dataset_ranges = {}
+for col in dataset_size_columns:
+    if col in data.columns:
+        col_series = data[col]
+        col_data = pd.to_numeric(col_series, errors='coerce').dropna()
+        if len(col_data) > 0:
+            dataset_ranges[col] = {
+                'min': float(col_data.min()),
+                'max': float(col_data.max()),
+                'step': 1 if 'Hours' not in col else 0.1
+            }
+
+# Evaluation method options
+evaluation_methods = sorted(data['Evaluation Method'].dropna().unique())
+evaluation_method_options = [{"label": "All Methods", "value": "all"}] + [
+    {"label": em, "value": em} for em in evaluation_methods
+]
+
+# Data representation options
+data_representation_options = [{"label": "All Representations", "value": "all"}] + [
+    {"label": dr, "value": dr} for dr in sorted(data['Data Representation'].dropna().unique())
+]
+
+# Preprocessing methods options
+def extract_preprocessing_options(data):
+    """Extract unique preprocessing methods"""
+    preprocessing = []
+    for item in data['Preprocessing Methods'].dropna():
+        # Split by comma and clean up
+        methods = [m.strip() for m in str(item).split(',')]
+        preprocessing.extend([m for m in methods if m])
+    return sorted(list(set(preprocessing)))
+
+preprocessing_methods = extract_preprocessing_options(data)
+preprocessing_options = [{"label": "All Preprocessing", "value": "all"}] + [
+    {"label": pm, "value": pm} for pm in preprocessing_methods
+]

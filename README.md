@@ -46,21 +46,150 @@ make dashboard
 
 ### 🔍 Interactive Filtering & Exploration
 
-* [ ] **Multi-dimensional Filtering Panel**
+* [x] **Multi-dimensional Filtering Panel**
 
   * [x] Algorithm type
-  * [ ] Method filters
-  * [x] Taxa/species (hierarchical)
-  * [ ] Region filters (broad & specific)
+  * [x] Method filters (ML Algorithm Specific)
+  * [x] Taxa/species (hierarchical dropdown)
+  * [x] Region filters (broad & specific)
   * [x] Year range slider
-  * [ ] Data availability & quality thresholds
-  * [ ] Dataset size filter
+  * [x] Data availability & quality thresholds
+  * [x] Dataset size filter
+  * [x] Evaluation method filter
+  * [x] Data representation filter
+  * [x] Preprocessing methods filter
 
-* [ ] **Advanced Search**
+* [x] **Advanced Search**
 
-  * [ ] Full-text search (title, author, metadata)
-  * [ ] Boolean search support
-  * [ ] Saved filter presets
+  * [x] Full-text search (title, author, metadata)
+  * [x] Boolean search support
+  * [x] Saved filter presets
+  * [x] Clear all filters functionality
+
+---
+
+## ✅ NEWLY IMPLEMENTED FEATURES
+
+### 🎯 Enhanced Interactive Filtering
+The dashboard now includes comprehensive filtering capabilities:
+
+#### **Basic Filters**
+- **Year Selection**: Individual year or range slider (2020-2024)
+- **ML Algorithm Categories**: Deep Learning, Traditional ML
+- **ML Algorithm Methods**: 35+ specific methods (CNN, ResNet50, etc.)
+
+#### **Geographic & Taxonomic Filters**
+- **Taxa Orders**: 7 taxonomic orders with hierarchical species selection
+- **Species**: Dynamic dropdown that updates based on selected taxa
+- **Regions (Broad)**: 5 broad geographic regions
+- **Regions (Specific)**: 14+ specific countries/locations
+
+#### **Data Quality & Methodology Filters**
+- **Quality Thresholds**: Sliders for performance metrics
+  - Accuracy: 0.820 - 0.994
+  - Precision: 0.557 - 1.000
+  - Recall: 0.700 - 0.990
+  - Specificity: 0.872 - 1.000
+  - F1 Score: 0.648 - 0.990
+  - UAR: 0.875 - 0.936
+
+#### **Dataset Characteristics**
+- **Dataset Size Filters**: Range sliders for train/validation/test splits
+  - Training data: 79 - 139,388 samples
+  - Validation data: 9 - 59,740 samples
+  - Testing data: 38 - 25,920 samples
+  - Total duration: 0.4 - 11,074 hours
+
+#### **Methodology Filters**
+- **Data Availability**: 3 availability categories
+- **Evaluation Methods**: 3 evaluation approaches
+- **Data Representations**: 5 representation types (Spectrogram, Mel-spectrogram, etc.)
+- **Preprocessing Methods**: 8+ preprocessing techniques
+
+### 🔍 Advanced Search Capabilities
+
+#### **Full-Text Search**
+- Search across titles, authors, focus areas, and significant findings
+- Case-insensitive keyword matching
+- Real-time filtering as you type
+
+#### **Boolean Search**
+- Support for logical operators: `AND`, `OR`, `NOT`
+- Complex queries: `"CNN AND bird"` or `"detection NOT classification"`
+- Quote support for exact phrase matching
+
+#### **Filter Management**
+- **Save Presets**: Save current filter combinations for later use
+- **Load Presets**: Quickly apply saved filter configurations
+- **Clear All**: Reset all filters to default state
+- **Dynamic UI**: Filters appear/disappear based on selection
+
+### 🗺️ Enhanced Map Visualization
+- **Interactive Choropleth**: Click countries for detailed study information
+- **Multi-filter Integration**: Map updates in real-time with all filter combinations
+- **Hover Details**: Country-specific statistics and study previews
+- **Legend Updates**: Dynamic legend showing filtered results
+
+### 📊 Chart Integration
+- **Tabbed Interface**: Switch between map view and charts
+- **Filter Synchronization**: Charts respect all active filters
+- **Multiple Chart Types**: Time trends, distributions, heatmaps
+- **Export Ready**: High-resolution chart generation
+
+## 🚀 Usage Instructions
+
+### Getting Started
+1. **Install Dependencies**: `pip install -r requirements.txt`
+2. **Run Dashboard**: `python -m src.run` or `make dashboard`
+3. **Open Browser**: Navigate to `http://localhost:8050`
+
+### Using the Enhanced Filters
+
+#### **Basic Filtering**
+1. Select "Filters" tab in the sidebar
+2. Choose "Select Additional Filters" to enable filter categories
+3. Configure individual filters as they appear
+
+#### **Advanced Search**
+1. Use the "Full-Text Search" box for keyword searches
+2. Try "Boolean Search" for complex queries
+3. Save useful filter combinations with "Save Current Filters"
+
+#### **Quality Analysis**
+1. Enable "Quality Thresholds" in filters
+2. Adjust sliders to focus on high-performing studies
+3. Combine with other filters for targeted analysis
+
+#### **Dataset Exploration**
+1. Enable "Dataset Size" filters
+2. Use sliders to find studies with specific data characteristics
+3. Cross-reference with methodology filters
+
+### Example Use Cases
+
+#### **Finding High-Quality CNN Studies**
+1. Set ML Category to "Deep Learning"
+2. Set ML Methods to include "CNN"
+3. Adjust quality thresholds (e.g., F1 Score > 0.9)
+4. Save as preset: "High-Quality CNN Studies"
+
+#### **Regional Analysis**
+1. Filter by specific regions or countries
+2. Compare ML approaches across geographic areas
+3. Analyze taxa distribution by region
+
+#### **Methodology Comparison**
+1. Filter by data representation type
+2. Compare preprocessing approaches
+3. Analyze performance across different evaluation methods
+
+## 📈 Data Overview
+- **Total Studies**: 33 entries
+- **Unique Papers**: 24 research papers
+- **Geographic Coverage**: 28 countries with study data
+- **Temporal Span**: 2020-2024
+- **Taxonomic Diversity**: 7 taxa orders represented
+- **ML Approaches**: 2 main categories, 35+ specific methods
 
 ---
 

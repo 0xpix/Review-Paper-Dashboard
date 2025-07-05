@@ -13,9 +13,17 @@ variables_dropdown = dcc.Dropdown(
     id="variables-dropdown",
     options=[  # type: ignore
         {"label": "ML Algorithm Categories", "value": "ml_categories"},
-        {"label": "Year", "value": "year"},
-        {"label": "Region", "value": "region"},
+        {"label": "ML Algorithm Methods", "value": "ml_methods"},
+        {"label": "Region (Broad)", "value": "region_broad"},
+        {"label": "Region (Specific)", "value": "region_specific"},
         {"label": "Taxa", "value": "taxa"},
+        {"label": "Species", "value": "species"},
+        {"label": "Data Availability", "value": "data_availability"},
+        {"label": "Quality Thresholds", "value": "quality_thresholds"},
+        {"label": "Dataset Size", "value": "dataset_size"},
+        {"label": "Evaluation Method", "value": "evaluation_method"},
+        {"label": "Data Representation", "value": "data_representation"},
+        {"label": "Preprocessing Methods", "value": "preprocessing_methods"},
     ],
     value=[],
     placeholder="Select variables to filter by...",
@@ -40,7 +48,34 @@ visualization_filters = html.Div([
     html.Label("Select Additional Filters:", className="sidebar-label"),
     variables_dropdown,
     html.Br(className="sidebar-br"),
-    html.Div(id="conditional-dropdowns")
+    html.Div(id="conditional-dropdowns"),
+    html.Hr(),
+    html.H4("Advanced Search", className="sidebar-title"),
+    html.Label("Full-Text Search:", className="sidebar-label"),
+    dcc.Input(
+        id="search-input",
+        type="text",
+        placeholder="Search in title, authors, focus, findings...",
+        style={"width": "100%", "marginBottom": "10px"}
+    ),
+    html.Label("Boolean Search:", className="sidebar-label"),
+    dcc.Input(
+        id="boolean-search-input",
+        type="text",
+        placeholder="e.g., 'CNN AND bird' OR 'detection NOT classification'",
+        style={"width": "100%", "marginBottom": "10px"}
+    ),
+    html.Label("Filter Presets:", className="sidebar-label"),
+    dcc.Dropdown(
+        id="preset-dropdown",
+        options=[],
+        placeholder="Load saved filter preset...",
+        style={"marginBottom": "10px"}
+    ),
+    html.Button("Save Current Filters", id="save-preset-btn", n_clicks=0,
+                style={"width": "100%", "marginBottom": "5px"}),
+    html.Button("Clear All Filters", id="clear-filters-btn", n_clicks=0,
+                style={"width": "100%"})
 ])
 
 # Charts tab content with chart-specific filters
