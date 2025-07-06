@@ -225,16 +225,18 @@ The dashboard now includes comprehensive filtering capabilities:
 ---
 ### 🧪 Quality Assessment Features
 
-   Quality Score Analytics
-       Radar/spider charts for individual/group profiles
-       Heatmap of scores across criteria
-       Trends over time
-       Comparative quality by algorithm/region/taxa
+* [x] **Quality Score Analytics**
 
-   Quality Benchmarking
-       Rank studies by overall quality
-       Highlight top-performing "exemplar studies"
-       Gap analysis: underperformed quality criteria
+  * [x] Radar/spider charts for individual/group profiles
+  * [x] Heatmap of scores across criteria
+  * [x] Trends over time
+  * [x] Comparative quality by algorithm/region/taxa
+
+* [x] **Quality Benchmarking**
+
+  * [x] Rank studies by overall quality
+  * [x] Highlight top-performing "exemplar studies"
+  * [x] Gap analysis: underperformed quality criteriax
 
 
 ### 🌍 Geospatial Visualization
