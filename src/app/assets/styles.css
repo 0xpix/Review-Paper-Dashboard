@@ -262,3 +262,104 @@ body {
     width: 100%;
     height: 100%;
 }
+
+/* Benchmark tab specific styles */
+.benchmark-container {
+    display: flex;
+    gap: 20px;
+    padding: 20px;
+}
+
+.benchmark-sidebar {
+    width: 25%;
+    background-color: #ffffff;
+    border-radius: 10px;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+    border: 1px solid #ddd;
+    padding: 20px;
+}
+
+.benchmark-content {
+    width: 75%;
+    padding: 20px;
+}
+
+.benchmark-chart {
+    background-color: white;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    margin-bottom: 20px;
+}
+
+.benchmark-table-container {
+    background-color: white;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    padding: 20px;
+}
+
+.table-title {
+    color: #333;
+    margin-bottom: 15px;
+    font-size: 1.2em;
+    font-weight: bold;
+    border-bottom: 2px solid #007bff;
+    padding-bottom: 5px;
+}
+
+.no-data-message {
+    text-align: center;
+    color: #666;
+    font-style: italic;
+    padding: 40px;
+    background-color: #f8f9fa;
+    border-radius: 8px;
+    border: 1px solid #ddd;
+}
+
+.error-message {
+    text-align: center;
+    color: #dc3545;
+    font-weight: bold;
+    padding: 20px;
+    background-color: #f8d7da;
+    border-radius: 8px;
+    border: 1px solid #f5c6cb;
+}
+
+.sidebar-subtitle {
+    color: #555;
+    font-size: 1em;
+    margin-bottom: 10px;
+    font-weight: bold;
+}
+
+/* Benchmark specific dropdown styling */
+.benchmark-sidebar .Select-control {
+    margin-bottom: 10px;
+}
+
+/* Quality metrics info box */
+.quality-metrics-info {
+    background-color: #f8f9fa;
+    padding: 15px;
+    border-radius: 8px;
+    border: 1px solid #dee2e6;
+    margin-top: 15px;
+}
+
+.quality-metrics-info h6 {
+    color: #495057;
+    margin-bottom: 10px;
+}
+
+.quality-metrics-info ul {
+    margin: 0;
+    padding-left: 20px;
+}
+
+.quality-metrics-info li {
+    color: #6c757d;
+    font-size: 12px;
+    margin-bottom: 5px;
+}
