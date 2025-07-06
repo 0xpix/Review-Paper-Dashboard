@@ -8,8 +8,9 @@ from src.app.layout import layout
 import src.app.components.map_callbacks  # noqa: F401
 import src.app.components.legend_callbacks  # noqa: F401
 import src.app.components.sidebar_callbacks  # noqa: F401
+import src.app.components.benchmark_callbacks  # noqa: F401
 
 app.layout = layout
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run(debug=True, port=8051)
