@@ -70,6 +70,37 @@ make dashboard
 
 ## ✅ NEWLY IMPLEMENTED FEATURES
 
+### 🧪 Benchmark Tab - Quality Assessment Features
+
+The dashboard now includes a comprehensive **Benchmark tab** that provides advanced quality assessment and benchmarking capabilities for machine learning studies in bioacoustics.
+
+#### Quality Score Analytics
+- **Radar/Spider Charts**: Compare quality profiles of individual studies or study groups across multiple metrics (Accuracy, Precision, Recall, F1 Score, Specificity, UAR)
+- **Quality Heatmap**: Visualize quality scores across studies and criteria with color-coded intensity
+- **Trends Over Time**: Track quality metric evolution across publication years
+- **Comparative Analysis**: Compare quality distributions across ML algorithm categories, regions, and taxa using box plots
+
+#### Quality Benchmarking
+- **Study Rankings**: Rank studies by overall quality score (normalized average of available metrics)
+- **Exemplar Studies**: Identify top-performing studies with detailed metadata
+- **Gap Analysis**: Analyze reporting completeness and identify underreported quality metrics
+
+#### Available Quality Metrics
+- **Accuracy**: Overall classification accuracy (~70% of studies report)
+- **Precision**: Positive prediction accuracy (~36% of studies report)
+- **Recall**: True positive rate/sensitivity (~36% of studies report)
+- **F1 Score**: Harmonic mean of precision/recall (~64% of studies report)
+- **Specificity**: True negative rate (~18% of studies report)
+- **UAR**: Unweighted Average Recall (~9% of studies report)
+
+#### Usage Workflow
+1. Navigate to the **Benchmark** tab
+2. Select analysis type: Analytics, Rankings, or Gap Analysis
+3. Choose visualization type (Radar Chart, Heatmap, Trends, etc.)
+4. Apply filters to focus on specific subsets (year, ML category, taxa)
+5. For radar charts, select multiple studies to compare
+6. Interpret results to identify patterns, best practices, and research gaps
+
 ### 🎯 Enhanced Interactive Filtering
 The dashboard now includes comprehensive filtering capabilities:
 
@@ -192,6 +223,19 @@ The dashboard now includes comprehensive filtering capabilities:
 - **ML Approaches**: 2 main categories, 35+ specific methods
 
 ---
+### 🧪 Quality Assessment Features
+
+   Quality Score Analytics
+       Radar/spider charts for individual/group profiles
+       Heatmap of scores across criteria
+       Trends over time
+       Comparative quality by algorithm/region/taxa
+
+   Quality Benchmarking
+       Rank studies by overall quality
+       Highlight top-performing "exemplar studies"
+       Gap analysis: underperformed quality criteria
+
 
 ### 🌍 Geospatial Visualization
 
