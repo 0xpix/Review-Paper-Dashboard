@@ -1,5 +1,6 @@
 from dash import html, dcc
 import src.app.components.data_loader as dl
+import src.app.components.benchmark_components as benchmark
 
 # Year dropdown
 year_dropdown = dcc.Dropdown(
@@ -144,6 +145,11 @@ sidebar_tabs = dcc.Tabs(
         dcc.Tab(
             label="Charts",
             value="charts",
+            className="sidebar-tab"
+        ),
+        dcc.Tab(
+            label="Benchmark",
+            value="benchmark",
             className="sidebar-tab"
         )
     ],
