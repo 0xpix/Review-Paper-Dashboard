@@ -4,6 +4,7 @@ import plotly.express as px
 from src.app.app import app
 from src.app.components.data_loader import processed_data
 import src.app.components.tabs as tabs
+import src.app.components.benchmark_components as benchmark
 
 
 
@@ -18,6 +19,8 @@ def render_tab_content(active_tab):
         return tabs.visualization_filters
     elif active_tab == "charts":
         return tabs.charts_content
+    elif active_tab == "benchmark":
+        return benchmark.benchmark_filters
     else:
         return html.Div("Select a tab")
 
@@ -60,6 +63,9 @@ def render_main_content(active_tab):
                 ]
             )
         ])
+    elif active_tab == "benchmark":
+        # Show benchmark content
+        return benchmark.benchmark_content
     else:
         return html.Div("Select a tab")
 
