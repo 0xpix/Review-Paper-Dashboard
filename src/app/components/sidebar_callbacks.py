@@ -7,8 +7,6 @@ import src.app.components.tabs as tabs
 import src.app.components.benchmark_components as benchmark
 
 
-
-
 @app.callback(
     Output("sidebar-tab-content", "children"),
     [Input("sidebar-tabs", "value")]
