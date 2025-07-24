@@ -11,6 +11,8 @@ make dashboard
 ```
 
 ## Todo List
+### Main Features
+    [ ] create pictures for each taxa and when click it iwll shoow the details, meaning it will show for example small map for the taxa selected, iwth all hte charts related to it and lal the benchmarks and the studies related to it
 ### 🧠 Core Data Visualization & Exploration
 
 * [ ] **Overview Dashboard**
