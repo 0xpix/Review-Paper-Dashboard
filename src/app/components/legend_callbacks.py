@@ -44,19 +44,24 @@ def update_legend(click_data):
                         html.P(f"• {category}: {count}", className="legend-category")
                     )
 
-                # Add sample paper titles
-                sample_papers = country_data['Title'].head(3).tolist()  # type: ignore
-                if sample_papers:
+                # Add all paper titles for the selected country
+                all_papers = country_data['Title'].tolist()  # type: ignore
+                if all_papers:
                     legend_content.extend([
                         html.Hr(),
-                        html.H5("Sample Papers:", className="legend-subtitle"),
+                        html.H5("Papers:", className="legend-subtitle"),
                     ])
-                    for paper in sample_papers:
-                        # Truncate long titles
-                        truncated_title = (paper[:80] + '...') if len(paper) > 80 else paper
-                        legend_content.append(
-                            html.P(f"• {truncated_title}", className="legend-paper")
+                    legend_content.append(html.Ul([
+                        html.Li(
+                            html.A(
+                                (paper[:120] + '...') if len(paper) > 120 else paper,
+                                href=country_data[country_data['Title'] == paper]['DOI/Link'].values[0] if 'DOI/Link' in country_data.columns else '#',
+                                target="_blank",
+                                className="legend-paper"
+                            )
                         )
+                        for paper in all_papers
+                    ]))
 
                 return legend_content
             else:
