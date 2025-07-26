@@ -1,11 +1,10 @@
 from dash import html, dcc
-import src.app.components.data_loader as dl
-import src.app.components.benchmark_components as benchmark
+from src.app.components.data_processing import data_processor, processed_data, filter_options
 
 # Year dropdown
 year_dropdown = dcc.Dropdown(
     id="year-dropdown",
-    options=[{"label": str(year), "value": year} for year in dl.years] + [{"label": "All Years", "value": "all"}],  # type: ignore
+    options=filter_options['years_options'],  # type: ignore
     value="all",
     clearable=False,
 )
@@ -86,7 +85,7 @@ charts_content = html.Div([
         html.Label("Filter by Year:", className="sidebar-label"),
         dcc.Dropdown(
             id="chart-year-filter",
-            options=[{"label": str(year), "value": year} for year in dl.years] + [{"label": "All Years", "value": "all"}],  # type: ignore
+            options=filter_options['years_options'],  # type: ignore
             value="all",
             clearable=False
         ),
@@ -94,7 +93,7 @@ charts_content = html.Div([
         html.Label("Filter by ML Category:", className="sidebar-label"),
         dcc.Dropdown(
             id="chart-ml-filter",
-            options=[{"label": "All Categories", "value": "all"}] + [{"label": str(cat), "value": str(cat)} for cat in dl.ml_categories],  # type: ignore
+            options=filter_options['ml_category_options'],  # type: ignore
             value="all",
             clearable=False
         ),
@@ -102,7 +101,7 @@ charts_content = html.Div([
         html.Label("Filter by Region:", className="sidebar-label"),
         dcc.Dropdown(
             id="chart-region-filter",
-            options=[{"label": "All Regions", "value": "all"}] + [{"label": str(region), "value": str(region)} for region in sorted(dl.processed_data['Region Broad'].dropna().unique())],  # type: ignore
+            options=filter_options['region_broad_options'],  # type: ignore
             value="all",
             clearable=False
         ),
@@ -110,7 +109,7 @@ charts_content = html.Div([
         html.Label("Filter by Taxa:", className="sidebar-label"),
         dcc.Dropdown(
             id="chart-taxa-filter",
-            options=dl.taxa_options,  # type: ignore
+            options=filter_options['taxa_options'],  # type: ignore
             value="all",
             clearable=False
         )
