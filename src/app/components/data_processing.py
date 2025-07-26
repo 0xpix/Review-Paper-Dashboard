@@ -1,10 +1,12 @@
-"""
-data_processing.py
-Modular data loading, cleaning, and filter extraction for the Review Paper Dashboard.
-"""
+import sys
+import os
+
+# Add the project root directory to sys.path
+sys.path.append(os.path.abspath(os.path.join(os.getcwd(), '..')))
+
 import pandas as pd
 import geopandas as gpd
-from .ml_category_processor import process_ml_categories
+from src.app.components.ml_category_processor import process_ml_categories
 from typing import List, Dict, Any, Optional
 
 class DataProcessor:
@@ -24,7 +26,6 @@ class DataProcessor:
         self.gdf = gpd.read_file(self.shapefile_path)
         self.gdf['geometry'] = self.gdf.geometry.buffer(0)  # Fix invalid geometries
         self.country_mapping = self._build_country_mapping()
-
 
     def _build_country_mapping(self) -> Dict[str, str]:
         """Return mapping from region-specific names to shapefile country names."""
@@ -131,9 +132,18 @@ class DataProcessor:
         region_broad_options = [{"label": "All Regions", "value": "all"}] + [
             {"label": r, "value": r} for r in sorted(data['Region Broad'].dropna().unique())
         ]
+        # Extract and clean region-specific entries
+        region_specific_raw = data['Region Specific'].dropna().unique()
+        region_specific_split = set()
+
+        for entry in region_specific_raw:
+            regions = [r.strip() for r in str(entry).split(';') if r.strip()]
+            region_specific_split.update(regions)
+
         region_specific_options = [{"label": "All Specific Regions", "value": "all"}] + [
-            {"label": r, "value": r} for r in sorted(data['Region Specific'].dropna().unique())
+            {"label": r, "value": r} for r in sorted(region_specific_split)
         ]
+
         # Data availability
         data_availability_options = [{"label": "All Availability", "value": "all"}] + [
             {"label": da, "value": da} for da in sorted(data['Data Availability'].dropna().unique())
@@ -187,18 +197,14 @@ class DataProcessor:
         ml_category_options = [{"label": "All Categories", "value": "all"}] + [{"label": str(cat), "value": str(cat)} for cat in ml_categories]
         taxa_options = [{"label": "All Taxa", "value": "all"}] + [{"label": t, "value": t} for t in taxa_order]
         return {
-            'years': years,
             'years_options': years_options,
-            'ml_categories': ml_categories,
             'ml_category_options': ml_category_options,
             'ml_specific_options': ml_specific_options,
-            'taxa_order': taxa_order,
             'taxa_options': taxa_options,
             'species_by_taxa': species_by_taxa,
             'region_broad_options': region_broad_options,
             'region_specific_options': region_specific_options,
             'data_availability_options': data_availability_options,
-            'year_marks': year_marks,
             'metric_ranges': metric_ranges,
             'dataset_ranges': dataset_ranges,
             'evaluation_method_options': evaluation_method_options,
