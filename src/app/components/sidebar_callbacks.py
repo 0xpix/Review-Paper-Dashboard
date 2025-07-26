@@ -37,14 +37,19 @@ def render_main_content(active_tab):
             dcc.Loading(
                 id="loading-map",
                 type="circle",
-                children=[dcc.Graph(id="choropleth-map", className="choropleth-map", config={"scrollZoom": True})],
+                children=[
+                    html.Div(
+                        dcc.Graph(id="choropleth-map", className="choropleth-map", config={"scrollZoom": True}),
+                        style={"padding": "0px", "margin": "0px"}
+                    )
+                ],
             ),
             dcc.Loading(
                 id="loading-legend",
                 type="circle",
                 children=[html.Div(id="legend-content", className="legend-content")],
             )
-        ])
+        ], style={"padding": "0px", "margin": "0px"})
     elif active_tab == "charts":
         # Show charts for charts tab
         return html.Div([
