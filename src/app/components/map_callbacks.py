@@ -795,7 +795,7 @@ def update_map(filter_data_store):
             zoom=2,
             center={"lat": 20, "lon": 0}
         ),
-        margin={"r": 0, "t": 50, "l": 0, "b": 0},
+        margin={"l": 0, "r": 0, "t": 0, "b": 0},
         height=600,
         uirevision="constant",  # Maintains zoom/pan state
     )
