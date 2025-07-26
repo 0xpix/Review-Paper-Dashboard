@@ -97,7 +97,7 @@ def taxa_analytics_page(taxon_name):
         analytics_df = df.copy()
     n_studies = len(analytics_df)
 
-    # --- Map Visualization ---
+    # --- Map Visualization (Minimalist Redesign) ---
     map_fig = None
     country_counts = None
     accent = TAXA_COLORS.get(taxon_name, "#A3B18A")
@@ -114,7 +114,7 @@ def taxa_analytics_page(taxon_name):
                 locations="Country",
                 locationmode="country names",
                 color="Studies",
-                color_continuous_scale=[[0, "#f9fafb"], [1, accent]],
+                color_continuous_scale=px.colors.sequential.Plasma,
                 hover_name="Country",
                 hover_data={"Studies": True, "Country": False},
             )
@@ -123,20 +123,28 @@ def taxa_analytics_page(taxon_name):
                 showcoastlines=False, showframe=False, bgcolor="#f9fafb"
             )
             map_fig.update_layout(
-                margin={"r":0,"t":30,"l":0,"b":0},
-                height=340,
+                margin={"r":0,"t":0,"l":0,"b":0},
+                height=480,
                 coloraxis_colorbar=dict(
-                    title="Studies",
-                    thickness=12,
-                    len=0.4,
+                    title={
+                        "text": "Studies Collected",
+                        "side": "right",
+                        "font": {"color": "#6b7280", "size": 14}
+                    },
+                    thickness=14,
+                    len=0.5,
                     bgcolor="#fff",
                     outlinewidth=0,
-                    tickfont=dict(color="#6b7280"),
+                    tickfont=dict(color="#6b7280", size=13),
+                    xpad=8,
                 ),
                 plot_bgcolor="#f9fafb",
                 paper_bgcolor="#f9fafb",
-                font=dict(family="Inter, Arial", color="#374151"),
+                font=dict(family="Inter, Arial", color="#23272f", size=15),
+                showlegend=False,
+                dragmode="zoom",
             )
+            map_fig.update_traces(marker_line_width=0.7, marker_line_color="#e5e7eb")
 
     # --- Top Countries Table ---
     top_countries = country_counts.head(5) if country_counts is not None else None
@@ -304,10 +312,23 @@ def taxa_analytics_page(taxon_name):
 
             # --- Map Visualization ---
             html.Div([
-                html.H4("Regions Where Studies Were Conducted", className="section-title"),
-                (dcc.Graph(figure=map_fig) if map_fig else None),
-                (None if map_fig or (missing_region and country_counts is not None and country_counts["Country"].nunique() > 0) else html.Div("No country data available.", className="section-placeholder")),
-                html.Div("Note: Map counts are for studies collected from each region. All analytics below use unique studies only.", className="section-note", style={"fontSize": "0.98em", "color": "#6b7280", "marginTop": "8px"})
+                html.H4("Regions Where Studies Were Conducted", className="section-title", style={"marginBottom": "0.7em"}),
+                html.Div([
+                    dcc.Graph(
+                        figure=map_fig,
+                        config={"displayModeBar": True, "scrollZoom": True},
+                        style={
+                            "height": "480px",
+                            "width": "100%",
+                            "background": "#fff",
+                            "borderRadius": "18px",
+                            "padding": "0.5em 0.5em 0.5em 0.5em",
+                            "margin": "0 auto"
+                        }
+                    ) if map_fig else None,
+                    (None if map_fig or (missing_region and country_counts is not None and country_counts["Country"].nunique() > 0) else html.Div("No country data available.", className="section-placeholder")),
+                ], style={"background": "#fff", "borderRadius": "18px", "boxShadow": "0 4px 32px rgba(0,0,0,0.07)", "padding": "1.5em 1.5em 1.2em 1.5em", "marginBottom": "2.2em"}),
+                html.Div("Note: Map counts are for studies collected from each region. All analytics below use unique studies only.", className="section-note", style={"fontSize": "1.04em", "color": "#6b7280", "marginTop": "8px", "marginLeft": "2px"})
             ], className="section-block"),
 
             # --- Top Countries Table ---
