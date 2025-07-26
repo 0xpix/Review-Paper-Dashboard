@@ -2,11 +2,12 @@ from dash import Input, Output, State, html, dcc
 import plotly.graph_objects as go
 import plotly.express as px
 from src.app.app import app
-from src.app.components.data_loader import processed_data
+from src.app.components.data_processing import data_processor, processed_data, filter_options
 import src.app.components.tabs as tabs
 import src.app.components.benchmark_components as benchmark
 
 
+# Select the sidebar tabs
 @app.callback(
     Output("sidebar-tab-content", "children"),
     [Input("sidebar-tabs", "value")]
@@ -23,6 +24,7 @@ def render_tab_content(active_tab):
         return html.Div("Select a tab")
 
 
+# Select the main content (right side) based on active tab
 @app.callback(
     Output("main-content", "children"),
     [Input("sidebar-tabs", "value")]
@@ -55,7 +57,7 @@ def render_main_content(active_tab):
                             id="main-chart",
                             className="main-chart",
                             config={"displayModeBar": True},
-                            style={'height': '600px'}
+                            style={'height': '700px'}
                         )
                     ])
                 ]
