@@ -148,10 +148,7 @@ class DataProcessor:
         data_availability_options = [{"label": "All Availability", "value": "all"}] + [
             {"label": da, "value": da} for da in sorted(data['Data Availability'].dropna().unique())
         ]
-        # Year slider
-        year_min = int(data['Year'].min())
-        year_max = int(data['Year'].max())
-        year_marks = {year: str(year) for year in range(year_min, year_max + 1, 2)}
+
         # Performance metrics
         performance_metrics = ['Accuracy', 'Precision', 'Recall', 'Specificity', 'F1 Score', 'UAR']
         metric_ranges = {}
