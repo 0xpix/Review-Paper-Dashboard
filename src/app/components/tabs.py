@@ -1,11 +1,10 @@
 from dash import html, dcc
-import src.app.components.data_loader as dl
-import src.app.components.benchmark_components as benchmark
+from src.app.components.data_processing import data_processor, processed_data, filter_options
 
 # Year dropdown
 year_dropdown = dcc.Dropdown(
     id="year-dropdown",
-    options=[{"label": str(year), "value": year} for year in dl.years] + [{"label": "All Years", "value": "all"}],  # type: ignore
+    options=filter_options['years_options'],  # type: ignore
     value="all",
     clearable=False,
 )
@@ -32,25 +31,19 @@ variables_dropdown = dcc.Dropdown(
     multi=True
 )
 
-# ML Category dropdown
-ml_category_dropdown = dcc.Dropdown(
-    id="ml-category-dropdown",
-    options=[{"label": "All Categories", "value": "all"}] + [{"label": str(cat), "value": str(cat)} for cat in dl.ml_categories],  # type: ignore
-    value="all",
-    clearable=False,
-)
-
 # Visualization Tab Content
 visualization_filters = html.Div([
     html.Br(className="sidebar-br"),
     html.Label("Select Year:", className="sidebar-label"),
     year_dropdown,
     html.Br(className="sidebar-br"),
-    html.Label("Select Additional Filters:", className="sidebar-label"),
+    html.Label("Select Filters:", className="sidebar-label"),
     variables_dropdown,
     html.Br(className="sidebar-br"),
     html.Div(id="conditional-dropdowns"),
     html.Hr(),
+
+    # Advanced Search
     html.H4("Advanced Search", className="sidebar-title"),
     html.Label("Full-Text Search:", className="sidebar-label"),
     dcc.Input(
@@ -66,15 +59,6 @@ visualization_filters = html.Div([
         placeholder="e.g., 'CNN AND bird' OR 'detection NOT classification'",
         style={"width": "100%", "marginBottom": "10px"}
     ),
-    html.Label("Filter Presets:", className="sidebar-label"),
-    dcc.Dropdown(
-        id="preset-dropdown",
-        options=[],
-        placeholder="Load saved filter preset...",
-        style={"marginBottom": "10px"}
-    ),
-    html.Button("Save Current Filters", id="save-preset-btn", n_clicks=0,
-                style={"width": "100%", "marginBottom": "5px"}),
     html.Button("Clear All Filters", id="clear-filters-btn", n_clicks=0,
                 style={"width": "100%"})
 ])
@@ -101,7 +85,7 @@ charts_content = html.Div([
         html.Label("Filter by Year:", className="sidebar-label"),
         dcc.Dropdown(
             id="chart-year-filter",
-            options=[{"label": str(year), "value": year} for year in dl.years] + [{"label": "All Years", "value": "all"}],  # type: ignore
+            options=filter_options['years_options'],  # type: ignore
             value="all",
             clearable=False
         ),
@@ -109,7 +93,7 @@ charts_content = html.Div([
         html.Label("Filter by ML Category:", className="sidebar-label"),
         dcc.Dropdown(
             id="chart-ml-filter",
-            options=[{"label": "All Categories", "value": "all"}] + [{"label": str(cat), "value": str(cat)} for cat in dl.ml_categories],  # type: ignore
+            options=filter_options['ml_category_options'],  # type: ignore
             value="all",
             clearable=False
         ),
@@ -117,7 +101,7 @@ charts_content = html.Div([
         html.Label("Filter by Region:", className="sidebar-label"),
         dcc.Dropdown(
             id="chart-region-filter",
-            options=[{"label": "All Regions", "value": "all"}] + [{"label": str(region), "value": str(region)} for region in sorted(dl.processed_data['Region Broad'].dropna().unique())],  # type: ignore
+            options=filter_options['region_broad_options'],  # type: ignore
             value="all",
             clearable=False
         ),
@@ -125,7 +109,7 @@ charts_content = html.Div([
         html.Label("Filter by Taxa:", className="sidebar-label"),
         dcc.Dropdown(
             id="chart-taxa-filter",
-            options=dl.taxa_options,  # type: ignore
+            options=filter_options['taxa_options'],  # type: ignore
             value="all",
             clearable=False
         )

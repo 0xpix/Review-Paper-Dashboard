@@ -28,7 +28,6 @@ layout = html.Div([
         "year": "all",
         "ml_category": "all",
         "ml_methods": ["all"],
-        "year_range": [2010, 2024],  # Default range, will be updated by data_loader
         "region_broad": "all",
         "region_specific": "all",
         "taxa": "all",

@@ -1,5 +1,5 @@
 from dash import html, dcc
-import src.app.components.data_loader as dl
+from src.app.components.data_processing import data_processor, processed_data, filter_options
 
 # Benchmark tab filters
 benchmark_filters = html.Div([
@@ -10,11 +10,11 @@ benchmark_filters = html.Div([
     dcc.Dropdown(
         id="benchmark-analysis-type",
         options=[
-            {"label": "Quality Score Analytics", "value": "analytics"},
             {"label": "Study Rankings", "value": "rankings"},
+            {"label": "Quality Score Analytics", "value": "analytics"},
             {"label": "Performance Gaps", "value": "gaps"}
         ],
-        value="analytics",
+        value="rankings",
         clearable=False,
         style={"marginBottom": "15px"}
     ),
@@ -31,7 +31,7 @@ benchmark_filters = html.Div([
             {"label": "Study Rankings", "value": "rankings_viz"},
             {"label": "Performance Gaps", "value": "gaps_viz"}
         ],
-        value="radar",
+        value="trends",
         clearable=False,
         style={"marginBottom": "15px"}
     ),
@@ -62,7 +62,7 @@ benchmark_filters = html.Div([
     html.Label("Year:", className="sidebar-label"),
     dcc.Dropdown(
         id="benchmark-year-filter",
-        options=[{"label": str(year), "value": year} for year in dl.years] + [{"label": "All Years", "value": "all"}],
+        options=filter_options['years_options'], # type: ignore
         value="all",
         clearable=False,
         style={"marginBottom": "10px"}
@@ -71,7 +71,7 @@ benchmark_filters = html.Div([
     html.Label("ML Category:", className="sidebar-label"),
     dcc.Dropdown(
         id="benchmark-ml-filter",
-        options=[{"label": "All Categories", "value": "all"}] + [{"label": str(cat), "value": str(cat)} for cat in dl.ml_categories],
+        options=filter_options['ml_category_options'], # type: ignore
         value="all",
         clearable=False,
         style={"marginBottom": "10px"}
@@ -80,7 +80,7 @@ benchmark_filters = html.Div([
     html.Label("Taxa Order:", className="sidebar-label"),
     dcc.Dropdown(
         id="benchmark-taxa-filter",
-        options=dl.taxa_options,
+        options=filter_options['taxa_options'], # type: ignore
         value="all",
         clearable=False,
         style={"marginBottom": "15px"}
