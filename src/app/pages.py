@@ -86,9 +86,16 @@ def taxa_analytics_page(taxon_name):
     import plotly.express as px
     import numpy as np
     import pandas as pd
-    # Filter processed_data for this taxon
+    # Filter processed_data for this taxon (exploded for map)
     df = processed_data[processed_data["Taxa Order List"] == taxon_name]
-    n_studies = len(df)
+    # Deduplicated for analytics (by Title, fallback to DOI/Link if needed)
+    if "Title" in df.columns:
+        analytics_df = df.drop_duplicates(subset="Title")
+    elif "DOI/Link" in df.columns:
+        analytics_df = df.drop_duplicates(subset="DOI/Link")
+    else:
+        analytics_df = df.copy()
+    n_studies = len(analytics_df)
 
     # --- Map Visualization ---
     map_fig = None
@@ -110,7 +117,6 @@ def taxa_analytics_page(taxon_name):
                 color_continuous_scale=[[0, "#f9fafb"], [1, accent]],
                 hover_name="Country",
                 hover_data={"Studies": True, "Country": False},
-                title="Study Locations",
             )
             map_fig.update_geos(
                 showcountries=True, countrycolor="#e5e7eb",
@@ -135,7 +141,7 @@ def taxa_analytics_page(taxon_name):
     # --- Top Countries Table ---
     top_countries = country_counts.head(5) if country_counts is not None else None
     top_countries_table = html.Table([
-        html.Thead(html.Tr([html.Th("Country"), html.Th("Studies")])),
+        html.Thead(html.Tr([html.Th("Country"), html.Th("Studies Collected")])) ,
         html.Tbody([
             html.Tr([html.Td(row.Country), html.Td(row.Studies)])
             for row in top_countries.itertuples()
@@ -144,23 +150,23 @@ def taxa_analytics_page(taxon_name):
 
     # --- Species List ---
     species_list = None
-    if not df.empty and "Species" in df.columns:
-        species = df["Species"].dropna().unique()
+    if not analytics_df.empty and "Species" in analytics_df.columns:
+        species = analytics_df["Species"].dropna().unique()
         if len(species) > 0:
             species_list = html.Ul([html.Li(s) for s in species], className="species-list")
 
     # --- Year Range Highlight ---
     year_range = None
-    if not df.empty and "Year" in df.columns:
-        years = df["Year"].dropna().astype(int)
+    if not analytics_df.empty and "Year" in analytics_df.columns:
+        years = analytics_df["Year"].dropna().astype(int)
         if not years.empty:
             year_range = f"{years.min()} – {years.max()}"
 
     # --- ML Category Bar Chart & Donut ---
     ml_cat_fig = None
     ml_cat_donut = None
-    if not df.empty and "ML Algorithm Category" in df.columns:
-        ml_cat_counts = df["ML Algorithm Category"].value_counts().reset_index()
+    if not analytics_df.empty and "ML Algorithm Category" in analytics_df.columns:
+        ml_cat_counts = analytics_df["ML Algorithm Category"].value_counts().reset_index()
         ml_cat_counts.columns = ["ML Category", "Count"]
         ml_cat_fig = px.bar(
             ml_cat_counts,
@@ -184,8 +190,8 @@ def taxa_analytics_page(taxon_name):
 
     # --- ML Method Pie Chart (limit to top 10, group rest as 'Other') ---
     ml_method_fig = None
-    if not df.empty and "ML Algorithm Specific" in df.columns:
-        ml_method_counts = df["ML Algorithm Specific"].value_counts().reset_index()
+    if not analytics_df.empty and "ML Algorithm Specific" in analytics_df.columns:
+        ml_method_counts = analytics_df["ML Algorithm Specific"].value_counts().reset_index()
         ml_method_counts.columns = ["ML Method", "Count"]
         if len(ml_method_counts) > 10:
             top_methods = ml_method_counts.iloc[:10]
@@ -202,8 +208,8 @@ def taxa_analytics_page(taxon_name):
 
     # --- Year Trend Line Chart (only if >1 study) ---
     year_fig = None
-    if not df.empty and "Year" in df.columns:
-        year_counts = df["Year"].value_counts().sort_index().reset_index()
+    if not analytics_df.empty and "Year" in analytics_df.columns:
+        year_counts = analytics_df["Year"].value_counts().sort_index().reset_index()
         year_counts.columns = ["Year", "Studies"]
         if year_counts["Studies"].sum() > 1:
             year_fig = px.line(
@@ -218,8 +224,8 @@ def taxa_analytics_page(taxon_name):
 
     # --- Top Journals Bar Chart ---
     journal_fig = None
-    if not df.empty and "Journal" in df.columns:
-        journal_counts = df["Journal"].value_counts().reset_index()
+    if not analytics_df.empty and "Journal" in analytics_df.columns:
+        journal_counts = analytics_df["Journal"].value_counts().reset_index()
         journal_counts.columns = ["Journal", "Count"]
         if len(journal_counts) > 0:
             journal_fig = px.bar(
@@ -237,8 +243,8 @@ def taxa_analytics_page(taxon_name):
     summary_stats = []
     benchmark_chart_data = {"Metric": [], "Mean": [], "Std": [], "Min": [], "Max": [], "Median": [], "Count": []}
     for metric in benchmark_metrics:
-        if metric in df.columns:
-            vals = pd.to_numeric(df[metric], errors="coerce")
+        if metric in analytics_df.columns:
+            vals = pd.to_numeric(analytics_df[metric], errors="coerce")
             vals = vals.dropna()
             if not vals.empty:
                 mean = np.nanmean(vals)
@@ -298,10 +304,10 @@ def taxa_analytics_page(taxon_name):
 
             # --- Map Visualization ---
             html.Div([
-                html.H4("Study Locations", className="section-title"),
+                html.H4("Regions Where Studies Were Conducted", className="section-title"),
                 (dcc.Graph(figure=map_fig) if map_fig else None),
-                (html.Div("For this taxa, studies collected data from multiple regions (region not specified in some studies).", className="section-placeholder") if missing_region else None),
-                (None if map_fig or missing_region else html.Div("No country data available.", className="section-placeholder")),
+                (None if map_fig or (missing_region and country_counts is not None and country_counts["Country"].nunique() > 0) else html.Div("No country data available.", className="section-placeholder")),
+                html.Div("Note: Map counts are for studies collected from each region. All analytics below use unique studies only.", className="section-note", style={"fontSize": "0.98em", "color": "#6b7280", "marginTop": "8px"})
             ], className="section-block"),
 
             # --- Top Countries Table ---
@@ -353,8 +359,16 @@ def taxa_analytics_page(taxon_name):
                 html.H4("Papers", className="section-title"),
                 html.Ul([
                     html.Li([
-                        html.A(row['Title'], href=row.get('DOI/Link', '#'), target="_blank")
-                    ]) for _, row in df.iterrows()
+                    html.A(
+                        row['Title'],
+                        href=row.get('DOI/Link', '#'),
+                        target="_blank",
+                        title=(
+                            ', '.join(str(r.Country) for r in df[df['Title'] == row['Title']].itertuples() if hasattr(r, 'Country') and pd.notna(r.Country))
+                            if 'Country' in df.columns else ''
+                        )
+                    )
+                    ]) for _, row in analytics_df.iterrows()
                 ], className="papers-list")
             ], className="section-block")
         ], className="taxa-analytics-container")
