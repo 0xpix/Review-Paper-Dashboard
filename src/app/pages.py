@@ -1,8 +1,4 @@
-import dash
-from dash import dcc, html, Input, Output, State
-import dash_bootstrap_components as dbc
-import pandas as pd
-import os
+from dash import dcc, html, Input, Output
 from src.app.components.data_processing import processed_data, filter_options
 
 # --- Taxa image/icon mapping (add your own images to assets/taxa/)
@@ -87,10 +83,210 @@ def taxa_selection_page():
 
 # --- Taxa Analytics Page Layout ---
 def taxa_analytics_page(taxon_name):
+    import plotly.express as px
+    import numpy as np
+    import pandas as pd
     # Filter processed_data for this taxon
     df = processed_data[processed_data["Taxa Order List"] == taxon_name]
     n_studies = len(df)
-    # Placeholder: you can add more analytics here
+
+    # --- Map Visualization ---
+    map_fig = None
+    country_counts = None
+    accent = TAXA_COLORS.get(taxon_name, "#A3B18A")
+    missing_region = False
+    if not df.empty and "Country" in df.columns:
+        country_counts = df["Country"].value_counts().reset_index()
+        country_counts.columns = ["Country", "Studies"]
+        # Check for missing/blank/unknown regions
+        n_missing = df["Country"].isna().sum() + (df["Country"] == "").sum() + (df["Country"].str.lower() == "unknown").sum()
+        missing_region = n_missing > 0
+        if not country_counts.empty and country_counts["Country"].nunique() > 0:
+            map_fig = px.choropleth(
+                country_counts,
+                locations="Country",
+                locationmode="country names",
+                color="Studies",
+                color_continuous_scale=[[0, "#f9fafb"], [1, accent]],
+                hover_name="Country",
+                hover_data={"Studies": True, "Country": False},
+                title="Study Locations",
+            )
+            map_fig.update_geos(
+                showcountries=True, countrycolor="#e5e7eb",
+                showcoastlines=False, showframe=False, bgcolor="#f9fafb"
+            )
+            map_fig.update_layout(
+                margin={"r":0,"t":30,"l":0,"b":0},
+                height=340,
+                coloraxis_colorbar=dict(
+                    title="Studies",
+                    thickness=12,
+                    len=0.4,
+                    bgcolor="#fff",
+                    outlinewidth=0,
+                    tickfont=dict(color="#6b7280"),
+                ),
+                plot_bgcolor="#f9fafb",
+                paper_bgcolor="#f9fafb",
+                font=dict(family="Inter, Arial", color="#374151"),
+            )
+
+    # --- Top Countries Table ---
+    top_countries = country_counts.head(5) if country_counts is not None else None
+    top_countries_table = html.Table([
+        html.Thead(html.Tr([html.Th("Country"), html.Th("Studies")])),
+        html.Tbody([
+            html.Tr([html.Td(row.Country), html.Td(row.Studies)])
+            for row in top_countries.itertuples()
+        ]) if top_countries is not None else html.Tr([html.Td("No data", colSpan=2)])
+    ], className="top-countries-table")
+
+    # --- Species List ---
+    species_list = None
+    if not df.empty and "Species" in df.columns:
+        species = df["Species"].dropna().unique()
+        if len(species) > 0:
+            species_list = html.Ul([html.Li(s) for s in species], className="species-list")
+
+    # --- Year Range Highlight ---
+    year_range = None
+    if not df.empty and "Year" in df.columns:
+        years = df["Year"].dropna().astype(int)
+        if not years.empty:
+            year_range = f"{years.min()} – {years.max()}"
+
+    # --- ML Category Bar Chart & Donut ---
+    ml_cat_fig = None
+    ml_cat_donut = None
+    if not df.empty and "ML Algorithm Category" in df.columns:
+        ml_cat_counts = df["ML Algorithm Category"].value_counts().reset_index()
+        ml_cat_counts.columns = ["ML Category", "Count"]
+        ml_cat_fig = px.bar(
+            ml_cat_counts,
+            x="ML Category",
+            y="Count",
+            color="ML Category",
+            color_discrete_sequence=px.colors.qualitative.Pastel,
+            title="ML Categories Used"
+        )
+        ml_cat_fig.update_layout(showlegend=False, height=260, margin={"l":30,"r":10,"t":40,"b":40})
+        # Donut chart for ML categories
+        ml_cat_donut = px.pie(
+            ml_cat_counts,
+            names="ML Category",
+            values="Count",
+            hole=0.5,
+            color_discrete_sequence=px.colors.qualitative.Pastel,
+            title="ML Category Distribution"
+        )
+        ml_cat_donut.update_layout(height=220, margin={"l":10,"r":10,"t":40,"b":10})
+
+    # --- ML Method Pie Chart (limit to top 10, group rest as 'Other') ---
+    ml_method_fig = None
+    if not df.empty and "ML Algorithm Specific" in df.columns:
+        ml_method_counts = df["ML Algorithm Specific"].value_counts().reset_index()
+        ml_method_counts.columns = ["ML Method", "Count"]
+        if len(ml_method_counts) > 10:
+            top_methods = ml_method_counts.iloc[:10]
+            other_count = ml_method_counts.iloc[10:]["Count"].sum()
+            ml_method_counts = top_methods.append({"ML Method": "Other", "Count": other_count}, ignore_index=True)
+        ml_method_fig = px.pie(
+            ml_method_counts,
+            names="ML Method",
+            values="Count",
+            color_discrete_sequence=px.colors.qualitative.Pastel,
+            title="ML Methods Used"
+        )
+        ml_method_fig.update_layout(height=260, margin={"l":10,"r":10,"t":40,"b":10})
+
+    # --- Year Trend Line Chart (only if >1 study) ---
+    year_fig = None
+    if not df.empty and "Year" in df.columns:
+        year_counts = df["Year"].value_counts().sort_index().reset_index()
+        year_counts.columns = ["Year", "Studies"]
+        if year_counts["Studies"].sum() > 1:
+            year_fig = px.line(
+                year_counts,
+                x="Year",
+                y="Studies",
+                markers=True,
+                title="Studies Over Time"
+            )
+            year_fig.update_traces(line_color="#A3B18A")
+            year_fig.update_layout(height=220, margin={"l":30,"r":10,"t":40,"b":40})
+
+    # --- Top Journals Bar Chart ---
+    journal_fig = None
+    if not df.empty and "Journal" in df.columns:
+        journal_counts = df["Journal"].value_counts().reset_index()
+        journal_counts.columns = ["Journal", "Count"]
+        if len(journal_counts) > 0:
+            journal_fig = px.bar(
+                journal_counts.head(10),
+                x="Journal",
+                y="Count",
+                color="Journal",
+                color_discrete_sequence=px.colors.qualitative.Pastel,
+                title="Top Journals"
+            )
+            journal_fig.update_layout(showlegend=False, height=220, margin={"l":30,"r":10,"t":40,"b":40})
+
+    # --- Benchmark Summary Table & Chart ---
+    benchmark_metrics = ["Accuracy", "F1 Score", "Precision", "Recall", "Specificity", "UAR"]
+    summary_stats = []
+    benchmark_chart_data = {"Metric": [], "Mean": [], "Std": [], "Min": [], "Max": [], "Median": [], "Count": []}
+    for metric in benchmark_metrics:
+        if metric in df.columns:
+            vals = pd.to_numeric(df[metric], errors="coerce")
+            vals = vals.dropna()
+            if not vals.empty:
+                mean = np.nanmean(vals)
+                std = np.nanstd(vals)
+                minv = np.nanmin(vals)
+                maxv = np.nanmax(vals)
+                median = np.nanmedian(vals)
+                count = vals.count()
+                summary_stats.append(
+                    html.Tr([
+                        html.Td(metric, style={"padding": "8px 12px"}),
+                        html.Td(f"{mean:.3f}", style={"padding": "8px 8px", "textAlign": "center"}),
+                        html.Td(f"{std:.3f}", style={"padding": "8px 8px", "textAlign": "center"}),
+                        html.Td(f"{minv:.3f}", style={"padding": "8px 8px", "textAlign": "center"}),
+                        html.Td(f"{maxv:.3f}", style={"padding": "8px 8px", "textAlign": "center"}),
+                        html.Td(f"{median:.3f}", style={"padding": "8px 8px", "textAlign": "center"}),
+                        html.Td(f"{count}", style={"padding": "8px 8px", "textAlign": "center"}),
+                    ])
+                )
+                benchmark_chart_data["Metric"].append(metric)
+                benchmark_chart_data["Mean"].append(mean)
+                benchmark_chart_data["Std"].append(std)
+                benchmark_chart_data["Min"].append(minv)
+                benchmark_chart_data["Max"].append(maxv)
+                benchmark_chart_data["Median"].append(median)
+                benchmark_chart_data["Count"].append(count)
+
+    # Optional: Benchmark summary bar chart (mean for each metric)
+    benchmark_fig = None
+    if len(benchmark_chart_data["Metric"]) > 0:
+        import plotly.graph_objects as go
+        benchmark_fig = go.Figure()
+        benchmark_fig.add_trace(go.Bar(
+            x=benchmark_chart_data["Metric"],
+            y=benchmark_chart_data["Mean"],
+            error_y=dict(type='data', array=benchmark_chart_data["Std"]),
+            marker_color="#A3B18A",
+            name="Mean ± Std"
+        ))
+        benchmark_fig.update_layout(
+            title="Benchmark Metrics (Mean ± Std)",
+            yaxis_title="Score",
+            height=220,
+            margin={"l":30,"r":10,"t":40,"b":40},
+            plot_bgcolor="#f9fafb",
+            paper_bgcolor="#f9fafb",
+        )
+
     return html.Div([
         html.Div([
             html.Div([
@@ -98,22 +294,60 @@ def taxa_analytics_page(taxon_name):
                 html.Span(f"/ {taxon_name}", className="breadcrumb-current")
             ], className="breadcrumb"),
             html.H2(f"{taxon_name} Studies", className="taxa-title"),
-            html.P(f"Showing {n_studies} studies for {taxon_name}.", className="taxa-desc"),
-            # --- Map Placeholder ---
+            html.P(f"Showing {n_studies} studies for {taxon_name}." + (f"  Years: {year_range}" if year_range else ""), className="taxa-desc"),
+
+            # --- Map Visualization ---
             html.Div([
                 html.H4("Study Locations", className="section-title"),
-                html.Div("[Map visualization here]", className="section-placeholder")
+                (dcc.Graph(figure=map_fig) if map_fig else None),
+                (html.Div("For this taxa, studies collected data from multiple regions (region not specified in some studies).", className="section-placeholder") if missing_region else None),
+                (None if map_fig or missing_region else html.Div("No country data available.", className="section-placeholder")),
             ], className="section-block"),
-            # --- Charts Placeholder ---
+
+            # --- Top Countries Table ---
+            html.Div([
+                html.H4("Top Countries", className="section-title"),
+                top_countries_table
+            ], className="section-block"),
+
+            # --- Species List ---
+            html.Div([
+                html.H4("Species in Studies", className="section-title"),
+                species_list if species_list else html.Div("No species data available.", className="section-placeholder")
+            ], className="section-block"),
+
+            # --- Charts ---
             html.Div([
                 html.H4("Analytics", className="section-title"),
-                html.Div("[Charts for ML categories, methods, year trends]", className="section-placeholder")
+                html.Div([
+                    dcc.Graph(figure=ml_cat_fig, config={"displayModeBar": False}) if ml_cat_fig else None,
+                    dcc.Graph(figure=ml_cat_donut, config={"displayModeBar": False}) if ml_cat_donut else None,
+                    dcc.Graph(figure=ml_method_fig, config={"displayModeBar": False}) if ml_method_fig else None,
+                    dcc.Graph(figure=journal_fig, config={"displayModeBar": False}) if journal_fig else None,
+                    dcc.Graph(figure=year_fig, config={"displayModeBar": False}) if year_fig else None,
+                ], style={"display": "grid", "gridTemplateColumns": "repeat(auto-fit, minmax(260px, 1fr))", "gap": "18px"})
             ], className="section-block"),
-            # --- Benchmark Placeholder ---
+
+            # --- Benchmark Summary ---
             html.Div([
                 html.H4("Benchmark Summary", className="section-title"),
-                html.Div("[Benchmark summary: accuracy, F1, etc.]", className="section-placeholder")
+                (dcc.Graph(figure=benchmark_fig, config={"displayModeBar": False}) if benchmark_fig else None),
+                html.Table([
+                    html.Thead([
+                        html.Tr([
+                            html.Th("Metric"),
+                            html.Th("Mean"),
+                            html.Th("Std"),
+                            html.Th("Min"),
+                            html.Th("Max"),
+                            html.Th("Median"),
+                            html.Th("N")
+                        ])
+                    ]),
+                    html.Tbody(summary_stats if summary_stats else [html.Tr([html.Td("No benchmark data available.", colSpan=7)])])
+                ], className="benchmark-table")
             ], className="section-block"),
+
             # --- Papers List ---
             html.Div([
                 html.H4("Papers", className="section-title"),
