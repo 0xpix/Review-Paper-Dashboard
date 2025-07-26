@@ -32,25 +32,19 @@ variables_dropdown = dcc.Dropdown(
     multi=True
 )
 
-# ML Category dropdown
-ml_category_dropdown = dcc.Dropdown(
-    id="ml-category-dropdown",
-    options=[{"label": "All Categories", "value": "all"}] + [{"label": str(cat), "value": str(cat)} for cat in dl.ml_categories],  # type: ignore
-    value="all",
-    clearable=False,
-)
-
 # Visualization Tab Content
 visualization_filters = html.Div([
     html.Br(className="sidebar-br"),
     html.Label("Select Year:", className="sidebar-label"),
     year_dropdown,
     html.Br(className="sidebar-br"),
-    html.Label("Select Additional Filters:", className="sidebar-label"),
+    html.Label("Select Filters:", className="sidebar-label"),
     variables_dropdown,
     html.Br(className="sidebar-br"),
     html.Div(id="conditional-dropdowns"),
     html.Hr(),
+
+    # Advanced Search
     html.H4("Advanced Search", className="sidebar-title"),
     html.Label("Full-Text Search:", className="sidebar-label"),
     dcc.Input(
@@ -66,15 +60,6 @@ visualization_filters = html.Div([
         placeholder="e.g., 'CNN AND bird' OR 'detection NOT classification'",
         style={"width": "100%", "marginBottom": "10px"}
     ),
-    html.Label("Filter Presets:", className="sidebar-label"),
-    dcc.Dropdown(
-        id="preset-dropdown",
-        options=[],
-        placeholder="Load saved filter preset...",
-        style={"marginBottom": "10px"}
-    ),
-    html.Button("Save Current Filters", id="save-preset-btn", n_clicks=0,
-                style={"width": "100%", "marginBottom": "5px"}),
     html.Button("Clear All Filters", id="clear-filters-btn", n_clicks=0,
                 style={"width": "100%"})
 ])
