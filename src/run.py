@@ -10,4 +10,5 @@ import src.app.components.vizualization_tab_components.sidebar_callbacks  # noqa
 import src.app.components.vizualization_tab_components.benchmark_callbacks  # noqa: F401
 
 if __name__ == "__main__":
-    app.run_server(host="0.0.0.0", port=8080, debug=False)
+    port = int(os.environ.get("PORT", 8080))  # use PORT if set
+    app.run_server(host="0.0.0.0", port=port, debug=True)
