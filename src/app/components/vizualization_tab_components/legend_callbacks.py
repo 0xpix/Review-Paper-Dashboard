@@ -35,9 +35,8 @@ def update_legend(click_data):
                 ml_categories = country_data['ML Algorithm Category'].value_counts()  # type: ignore
 
                 # --- ML Categories Section ---
-                ml_cat_section = [
-                    html.H5("📈 ML Categories:", className="legend-subtitle"),
-                ]
+                ml_cat_section = []
+                ml_cat_section.append(html.H5("📈 ML Categories:", className="legend-subtitle"))
                 for category, count in ml_categories.items():
                     ml_cat_section.append(
                         html.P(f"• {category}: {count}", className="legend-category")
