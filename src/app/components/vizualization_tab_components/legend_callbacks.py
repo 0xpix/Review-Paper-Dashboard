@@ -23,7 +23,7 @@ def update_legend(click_data):
 
         if country_name:
             # Import here to avoid circular imports
-            from app.components.data.data_processing import processed_data
+            from src.app.components.data.data_processing import processed_data
 
             # Filter data for the clicked country
             country_data = processed_data[processed_data["Country"] == country_name]
@@ -35,9 +35,8 @@ def update_legend(click_data):
                 ml_categories = country_data['ML Algorithm Category'].value_counts()  # type: ignore
 
                 # --- ML Categories Section ---
-                ml_cat_section = [
-                    html.H5("📈 ML Categories:", className="legend-subtitle"),
-                ]
+                ml_cat_section = []
+                ml_cat_section.append(html.H5("📈 ML Categories:", className="legend-subtitle"))
                 for category, count in ml_categories.items():
                     ml_cat_section.append(
                         html.P(f"• {category}: {count}", className="legend-category")
