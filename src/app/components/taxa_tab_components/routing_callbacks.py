@@ -4,7 +4,7 @@ from src.app.components.taxa_tab_components.layout import taxa_selection_page
 from src.app.components.taxa_tab_components.analytics_components import filter_data_by_taxon
 from src.app.components.taxa_tab_components.visualization_components import *
 from src.app.components.taxa_tab_components.benchmark_components import *
-from src.app.components.data.data_processing import processed_data, filter_options
+from src.app.components.data.data_processing import get_processed_data, get_filter_options
 
 def register_callbacks(app):
     @app.callback(
@@ -20,11 +20,12 @@ def register_callbacks(app):
         elif pathname and pathname.startswith("/taxa/"):
             taxon_name = pathname[len("/taxa/"):]
             # Validate taxon_name
+            filter_options = get_filter_options()
             taxa_options = [opt['value'] for opt in filter_options.get('taxa_options', []) if opt['value'] != 'all']
             if taxon_name in taxa_options:
                 # --- Taxa Analytics Page Layout ---
                 import numpy as np
-                df, analytics_df, n_studies = filter_data_by_taxon(processed_data, taxon_name)
+                df, analytics_df, n_studies = filter_data_by_taxon(get_processed_data(), taxon_name)
                 # Map Visualization
                 map_fig = None
                 country_counts = None
