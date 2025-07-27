@@ -2,7 +2,7 @@ from dash import Input, Output, State, html, dcc
 import plotly.graph_objects as go
 import plotly.express as px
 from src.app.app import app
-from src.app.components.data.data_processing import data_processor, processed_data, filter_options
+from src.app.components.data.data_processing import get_data_processor, get_processed_data, get_filter_options
 import src.app.components.vizualization_tab_components.tabs as tabs
 import src.app.components.vizualization_tab_components.benchmark_components as benchmark
 
@@ -34,16 +34,7 @@ def render_main_content(active_tab):
     if active_tab == "filters":
         # Show map and legend for filters tab
         return html.Div([
-            dcc.Loading(
-                id="loading-map",
-                type="circle",
-                children=[
-                    html.Div(
-                        dcc.Graph(id="choropleth-map", className="choropleth-map", config={"scrollZoom": True}),
-                        style={"padding": "0px", "margin": "0px"}
-                    )
-                ],
-            ),
+            html.Div(id="choropleth-map-loading", style={"padding": "0px", "margin": "0px"}),
             dcc.Loading(
                 id="loading-legend",
                 type="circle",
@@ -101,7 +92,7 @@ def update_main_chart(active_tab, chart_type, year_filter, ml_filter, region_fil
     taxa_filter = taxa_filter or "all"
 
     # Filter data based on chart filters
-    filtered_data = processed_data.copy()
+    filtered_data = get_processed_data().copy()
 
     if year_filter != "all":
         filtered_data = filtered_data[filtered_data["Year"] == year_filter]
