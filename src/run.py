@@ -11,4 +11,4 @@ import src.app.components.vizualization_tab_components.benchmark_callbacks  # no
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 8080))  # use PORT if set
-    app.run(host="0.0.0.0", port=port, debug=True)
+    app.run(host="0.0.0.0", port=port, debug=False)
