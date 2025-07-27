@@ -4,10 +4,13 @@ import os
 # Add the project root directory to sys.path
 sys.path.append(os.path.abspath(os.path.join(os.getcwd(), '..')))
 
+
 import pandas as pd
 import geopandas as gpd
 from src.app.components.data.ml_category_processor import process_ml_categories
 from typing import List, Dict, Any, Optional
+from flask_caching import Cache
+from src.app.cache_config import cache
 
 class DataProcessor:
     """
@@ -22,10 +25,20 @@ class DataProcessor:
         self.shapefile_path = shapefile_path
         self.sheet_name = sheet_name
         self.header = header
-        self.data = pd.read_excel(self.excel_path, sheet_name=self.sheet_name, header=self.header)
-        self.gdf = gpd.read_file(self.shapefile_path)
+        self.data = self.load_data()
+        self.gdf = self.load_gdf()
         self.gdf['geometry'] = self.gdf.geometry.buffer(0)  # Fix invalid geometries
         self.country_mapping = self._build_country_mapping()
+
+    @staticmethod
+    @cache.memoize(timeout=3600) if cache else (lambda f: f)
+    def load_data(excel_path="data/processed/Data Extraction Table.xlsx", sheet_name="Included-papers", header=1):
+        return pd.read_excel(excel_path, sheet_name=sheet_name, header=header)
+
+    @staticmethod
+    @cache.memoize(timeout=3600) if cache else (lambda f: f)
+    def load_gdf(shapefile_path="data/shapefile/ne_110m_admin_0_countries.shp"):
+        return gpd.read_file(shapefile_path)
 
     def _build_country_mapping(self) -> Dict[str, str]:
         """Return mapping from region-specific names to shapefile country names."""
@@ -94,6 +107,7 @@ class DataProcessor:
         df['Country'] = df['mapped_countries']
         return df
 
+    @cache.memoize(timeout=3600) if cache else (lambda f: f)
     def process(self) -> pd.DataFrame:
         """Run all processing: ML categories, country mapping, taxa order splitting/exploding."""
         df = process_ml_categories(self.data, method='split', standardize=True)
@@ -110,6 +124,7 @@ class DataProcessor:
         """Return GeoJSON for the map."""
         return self.gdf[['NAME', 'SOVEREIGNT', 'geometry']].__geo_interface__
 
+    @cache.memoize(timeout=3600) if cache else (lambda f: f)
     def extract_filter_options(self, processed_data: pd.DataFrame) -> Dict[str, Any]:
         """Extract all filter options for dashboard dropdowns and sliders."""
         data = self.data
@@ -210,9 +225,33 @@ class DataProcessor:
         }
 
 
-data_processor = DataProcessor()
-processed_data = data_processor.process()
-filter_options = data_processor.extract_filter_options(processed_data)
 
-# Optionally, also export geojson_data if needed elsewhere
-geojson_data = data_processor.get_geojson()
+# --- Delayed initialization to avoid cache errors ---
+_data_processor = None
+_processed_data = None
+_filter_options = None
+_geojson_data = None
+
+def get_data_processor():
+    global _data_processor
+    if _data_processor is None:
+        _data_processor = DataProcessor()
+    return _data_processor
+
+def get_processed_data():
+    global _processed_data
+    if _processed_data is None:
+        _processed_data = get_data_processor().process()
+    return _processed_data
+
+def get_filter_options():
+    global _filter_options
+    if _filter_options is None:
+        _filter_options = get_data_processor().extract_filter_options(get_processed_data())
+    return _filter_options
+
+def get_geojson_data():
+    global _geojson_data
+    if _geojson_data is None:
+        _geojson_data = get_data_processor().get_geojson()
+    return _geojson_data
