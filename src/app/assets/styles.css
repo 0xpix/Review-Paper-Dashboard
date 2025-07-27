@@ -685,14 +685,21 @@ body {
     margin-bottom: 18px;
 }
 
+.benchmark-table{
+    width: 100%;
+    text-align: center;
+    margin-top: 18px;
+    font-size: 14px;
+    color: #374151;
+}
 
 .benchmark-table-container {
     background: #fff;
     border-radius: 14px;
     box-shadow: 0 2px 16px rgba(17,24,39,0.07);
+    width: 100%;
     padding: 20px;
 }
-
 
 .table-title {
     color: #3B82F6;
@@ -703,7 +710,7 @@ body {
     padding-bottom: 6px;
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 14px;
 }
 .table-title .icon {
     font-size: 1.1em;
