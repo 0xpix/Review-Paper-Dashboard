@@ -23,9 +23,10 @@ def update_legend(click_data):
 
         if country_name:
             # Import here to avoid circular imports
-            from src.app.components.data.data_processing import processed_data
+            from src.app.components.data.data_processing import get_processed_data
 
             # Filter data for the clicked country
+            processed_data = get_processed_data()
             country_data = processed_data[processed_data["Country"] == country_name]
 
             if not country_data.empty:
