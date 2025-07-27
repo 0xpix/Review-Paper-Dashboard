@@ -7,6 +7,10 @@ import src.app.components.tabs as tabs
 
 # Sidebar with Tabs
 sidebar = html.Div([
+    html.Div([
+        dcc.Link("← Home", href="/", className="breadcrumb-link"),
+        html.Span("/ Explore Visualizations", className="breadcrumb-current")
+    ], className="breadcrumb"),
     html.H2("Dashboard", className="sidebar-title"),
     tabs.sidebar_tabs,
     tabs.sidebar_tab_content
