@@ -2,7 +2,7 @@ import plotly.graph_objects as go
 from dash import Input, Output, State, html, dcc, callback_context
 import pandas as pd
 from src.app.app import app
-from src.app.components.data_processing import data_processor, processed_data, filter_options, geojson_data
+from src.app.components.data.data_processing import data_processor, processed_data, filter_options, geojson_data
 
 @app.callback(
     Output("conditional-dropdowns", "children"),

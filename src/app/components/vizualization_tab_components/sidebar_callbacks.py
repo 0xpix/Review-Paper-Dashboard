@@ -2,9 +2,9 @@ from dash import Input, Output, State, html, dcc
 import plotly.graph_objects as go
 import plotly.express as px
 from src.app.app import app
-from src.app.components.data_processing import data_processor, processed_data, filter_options
-import src.app.components.tabs as tabs
-import src.app.components.benchmark_components as benchmark
+from src.app.components.data.data_processing import data_processor, processed_data, filter_options
+import src.app.components.vizualization_tab_components.tabs as tabs
+import src.app.components.vizualization_tab_components.benchmark_components as benchmark
 
 
 # Select the sidebar tabs

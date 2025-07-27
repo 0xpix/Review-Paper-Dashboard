@@ -6,7 +6,7 @@ sys.path.append(os.path.abspath(os.path.join(os.getcwd(), '..')))
 
 import pandas as pd
 import geopandas as gpd
-from src.app.components.ml_category_processor import process_ml_categories
+from src.app.components.data.ml_category_processor import process_ml_categories
 from typing import List, Dict, Any, Optional
 
 class DataProcessor:

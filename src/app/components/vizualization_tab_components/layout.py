@@ -1,5 +1,5 @@
 from dash import html, dcc
-import src.app.components.tabs as tabs
+import src.app.components.vizualization_tab_components.tabs as tabs
 
 # ==================
 # Left-side content

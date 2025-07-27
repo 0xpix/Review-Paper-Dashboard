@@ -1,5 +1,5 @@
 from dash import html, dcc
-from src.app.components.data_processing import data_processor, processed_data, filter_options
+from src.app.components.data.data_processing import data_processor, processed_data, filter_options
 
 # Year dropdown
 year_dropdown = dcc.Dropdown(

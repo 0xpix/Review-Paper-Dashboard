@@ -4,7 +4,7 @@ import plotly.express as px
 import pandas as pd
 import numpy as np
 from src.app.app import app
-from src.app.components.data_processing import data_processor, processed_data, filter_options
+from src.app.components.data.data_processing import data_processor, processed_data, filter_options
 import warnings
 warnings.filterwarnings('ignore')
 
