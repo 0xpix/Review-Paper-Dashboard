@@ -28,8 +28,20 @@ def home_page():
 def serve_layout():
     return html.Div([
         dcc.Location(id="url", refresh=False),
-        html.Div(id="page-content")
+        dcc.Loading(
+            id="main-loading",
+            type="circle",
+            fullscreen=True,
+            children=[html.Div(id="page-content")]
+        )
     ])
+
+# --- Patch for visualization tab layout (example) ---
+# In your visualization tab layout (e.g., layout.py or wherever you define the visualizations),
+# replace dcc.Graph(id="choropleth-map") with html.Div(id="choropleth-map-loading")
+# replace dcc.Graph(id="benchmark-chart") with html.Div(id="benchmark-chart-loading")
+# replace the table output with html.Div(id="benchmark-table-loading")
+# This ensures the loading spinners are shown for slow components.
 
 def not_found_page():
     return html.Div([

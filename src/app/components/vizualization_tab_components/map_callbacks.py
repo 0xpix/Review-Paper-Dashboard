@@ -2,7 +2,7 @@ import plotly.graph_objects as go
 from dash import Input, Output, State, html, dcc, callback_context
 import pandas as pd
 from src.app.app import app
-from src.app.components.data.data_processing import data_processor, processed_data, filter_options, geojson_data
+from src.app.components.data.data_processing import get_data_processor, get_processed_data, get_filter_options, get_geojson_data
 
 @app.callback(
     Output("conditional-dropdowns", "children"),
@@ -19,7 +19,7 @@ def show_variable_dropdowns(variables_selected):
             html.Label("Select ML Category:", className="sidebar-label"),
             dcc.Dropdown(
                 id="ml-category-dropdown",
-                options=filter_options['ml_category_options'],  # type: ignore
+                options=get_filter_options()['ml_category_options'],  # type: ignore
                 value="all",
                 clearable=False
             ),
@@ -31,7 +31,7 @@ def show_variable_dropdowns(variables_selected):
             html.Label("Select ML Methods:", className="sidebar-label"),
             dcc.Dropdown(
                 id="ml-methods-dropdown",
-                options=filter_options['ml_specific_options'],  # type: ignore
+                options=get_filter_options()['ml_specific_options'],  # type: ignore
                 value=["all"],
                 multi=True,
                 clearable=False
@@ -44,10 +44,10 @@ def show_variable_dropdowns(variables_selected):
             html.Label("Select Year Range:", className="sidebar-label"),
             dcc.RangeSlider(
                 id="year-range-slider",
-                min=processed_data['Year'].min(),
-                max=processed_data['Year'].max(),
-                value=[processed_data['Year'].min(), processed_data['Year'].max()],
-                marks=filter_options['year_marks'],  # type: ignore
+                min=get_processed_data()['Year'].min(),
+                max=get_processed_data()['Year'].max(),
+                value=[get_processed_data()['Year'].min(), get_processed_data()['Year'].max()],
+                marks=get_filter_options()['year_marks'],  # type: ignore
                 step=1,
                 tooltip={"placement": "bottom", "always_visible": True}
             ),
@@ -59,7 +59,7 @@ def show_variable_dropdowns(variables_selected):
             html.Label("Select Region (Broad):", className="sidebar-label"),
             dcc.Dropdown(
                 id="region-broad-dropdown",
-                options=filter_options['region_broad_options'],  # type: ignore
+                options=get_filter_options()['region_broad_options'],  # type: ignore
                 value="all",
                 clearable=False
             ),
@@ -71,7 +71,7 @@ def show_variable_dropdowns(variables_selected):
             html.Label("Select Region (Specific):", className="sidebar-label"),
             dcc.Dropdown(
                 id="region-specific-dropdown",
-                options=filter_options['region_specific_options'],  # type: ignore
+                options=get_filter_options()['region_specific_options'],  # type: ignore
                 value="all",
                 clearable=False
             ),
@@ -83,7 +83,7 @@ def show_variable_dropdowns(variables_selected):
             html.Label("Select Taxa:", className="sidebar-label"),
             dcc.Dropdown(
                 id="taxa-dropdown",
-                options=filter_options['taxa_options'],  # type: ignore
+                options=get_filter_options()['taxa_options'],  # type: ignore
                 value="all",
                 clearable=False
             ),
@@ -107,7 +107,7 @@ def show_variable_dropdowns(variables_selected):
             html.Label("Select Data Availability:", className="sidebar-label"),
             dcc.Dropdown(
                 id="data-availability-dropdown",
-                options=filter_options['data_availability_options'],  # type: ignore
+                options=get_filter_options()['data_availability_options'],  # type: ignore
                 value="all",
                 clearable=False
             ),
@@ -116,7 +116,7 @@ def show_variable_dropdowns(variables_selected):
 
     if "quality_thresholds" in variables_selected:
         quality_components = []
-        for metric, ranges in filter_options['metric_ranges'].items():
+        for metric, ranges in get_filter_options()['metric_ranges'].items():
             quality_components.extend([
                 html.Label(f"{metric} Threshold:", className="sidebar-label"),
                 dcc.RangeSlider(
@@ -134,7 +134,7 @@ def show_variable_dropdowns(variables_selected):
 
     if "dataset_size" in variables_selected:
         dataset_components = []
-        for col, ranges in filter_options['dataset_ranges'].items():
+        for col, ranges in get_filter_options()['dataset_ranges'].items():
             dataset_components.extend([
                 html.Label(f"{col}:", className="sidebar-label"),
                 dcc.RangeSlider(
@@ -155,7 +155,7 @@ def show_variable_dropdowns(variables_selected):
             html.Label("Select Evaluation Method:", className="sidebar-label"),
             dcc.Dropdown(
                 id="evaluation-method-dropdown",
-                options=filter_options['evaluation_method_options'],  # type: ignore
+                options=get_filter_options()['evaluation_method_options'],  # type: ignore
                 value="all",
                 clearable=False
             ),
@@ -167,7 +167,7 @@ def show_variable_dropdowns(variables_selected):
             html.Label("Select Data Representation:", className="sidebar-label"),
             dcc.Dropdown(
                 id="data-representation-dropdown",
-                options=filter_options['data_representation_options'],  # type: ignore
+                options=get_filter_options()['data_representation_options'],  # type: ignore
                 value="all",
                 clearable=False
             ),
@@ -179,7 +179,7 @@ def show_variable_dropdowns(variables_selected):
             html.Label("Select Preprocessing Methods:", className="sidebar-label"),
             dcc.Dropdown(
                 id="preprocessing-methods-dropdown",
-                options=filter_options['preprocessing_options'],  # type: ignore
+                options=get_filter_options()['preprocessing_options'],  # type: ignore
                 value=["all"],
                 multi=True,
                 clearable=False
@@ -210,7 +210,7 @@ def update_filter_store_main(year_value, variables_selected, search_text, boolea
         "year": "all",
         "ml_category": "all",
         "ml_methods": ["all"],
-        "year_range": [processed_data['Year'].min(), processed_data['Year'].max()],
+        "year_range": [get_processed_data()['Year'].min(), get_processed_data()['Year'].max()],
         "region_broad": "all",
         "region_specific": "all",
         "taxa": "all",
@@ -221,10 +221,10 @@ def update_filter_store_main(year_value, variables_selected, search_text, boolea
         "preprocessing_methods": ["all"],
         "search_text": "",
         "boolean_search": "",
-        **{f"{metric.lower().replace(' ', '_')}_threshold": [filter_options['metric_ranges'][metric]['min'], filter_options['metric_ranges'][metric]['max']]
-           for metric in filter_options['metric_ranges'].keys()},
-        **{f"{col.lower().replace(' ', '_')}_range": [filter_options['dataset_ranges'][col]['min'], filter_options['dataset_ranges'][col]['max']]
-           for col in filter_options['dataset_ranges'].keys()}
+        **{f"{metric.lower().replace(' ', '_')}_threshold": [get_filter_options()['metric_ranges'][metric]['min'], get_filter_options()['metric_ranges'][metric]['max']]
+           for metric in get_filter_options()['metric_ranges'].keys()},
+        **{f"{col.lower().replace(' ', '_')}_range": [get_filter_options()['dataset_ranges'][col]['min'], get_filter_options()['dataset_ranges'][col]['max']]
+           for col in get_filter_options()['dataset_ranges'].keys()}
     }
 
     # Update year (always available)
@@ -240,7 +240,7 @@ def update_filter_store_main(year_value, variables_selected, search_text, boolea
     if not variables_selected or "ml_methods" not in variables_selected:
         new_store["ml_methods"] = ["all"]
     if not variables_selected or "year_range" not in variables_selected:
-        new_store["year_range"] = [processed_data['Year'].min(), processed_data['Year'].max()]
+        new_store["year_range"] = [get_processed_data()['Year'].min(), get_processed_data()['Year'].max()]
     if not variables_selected or "region_broad" not in variables_selected:
         new_store["region_broad"] = "all"
     if not variables_selected or "region_specific" not in variables_selected:
@@ -298,7 +298,7 @@ def update_taxa_filter(value, current_store):
     """Update taxa filter"""
     new_store = current_store.copy() if current_store else {
         "year": "all", "ml_category": "all", "region_broad": "all", "taxa": "all",
-        "ml_methods": ["all"], "year_range": [processed_data['Year'].min(), processed_data['Year'].max()],
+        "ml_methods": ["all"], "year_range": [get_processed_data()['Year'].min(), get_processed_data()['Year'].max()],
         "region_specific": "all", "species": "all", "data_availability": "all",
         "evaluation_method": "all", "data_representation": "all",
         "preprocessing_methods": ["all"], "search_text": "", "boolean_search": ""
@@ -328,7 +328,7 @@ def update_ml_methods_filter(value, current_store):
 def update_year_range_filter(value, current_store):
     """Update year range filter"""
     new_store = current_store.copy() if current_store else {}
-    new_store["year_range"] = value if value is not None else [processed_data['Year'].min(), processed_data['Year'].max()]
+    new_store["year_range"] = value if value is not None else [get_processed_data()['Year'].min(), get_processed_data()['Year'].max()]
     return new_store
 
 @app.callback(
@@ -416,7 +416,7 @@ def update_preprocessing_methods_filter(value, current_store):
     return new_store
 
 # Callbacks for quality threshold sliders
-for metric in filter_options['metric_ranges'].keys():
+for metric in get_filter_options()['metric_ranges'].keys():
     metric_id = metric.lower().replace(' ', '-')
 
     @app.callback(
@@ -429,11 +429,12 @@ for metric in filter_options['metric_ranges'].keys():
         """Update quality threshold filter"""
         new_store = current_store.copy() if current_store else {}
         threshold_key = f"{metric.lower().replace(' ', '_')}_threshold"
+        filter_options = get_filter_options()
         new_store[threshold_key] = value if value is not None else [filter_options['metric_ranges'][metric]['min'], filter_options['metric_ranges'][metric]['max']]
         return new_store
 
 # Callbacks for dataset size sliders
-for col in filter_options['dataset_ranges'].keys():
+for col in get_filter_options()['dataset_ranges'].keys():
     col_id = col.lower().replace(' ', '-')
 
     @app.callback(
@@ -446,6 +447,7 @@ for col in filter_options['dataset_ranges'].keys():
         """Update dataset size filter"""
         new_store = current_store.copy() if current_store else {}
         range_key = f"{col.lower().replace(' ', '_')}_range"
+        filter_options = get_filter_options()
         new_store[range_key] = value if value is not None else [filter_options['dataset_ranges'][col]['min'], filter_options['dataset_ranges'][col]['max']]
         return new_store
 
@@ -460,6 +462,7 @@ def update_species_options(selected_taxa):
     if selected_taxa == "all" or not selected_taxa:
         return [{"label": "All Species", "value": "all"}]
 
+    filter_options = get_filter_options()
     if selected_taxa in filter_options['species_by_taxa']:
         return filter_options['species_by_taxa'][selected_taxa]
     else:
@@ -467,7 +470,7 @@ def update_species_options(selected_taxa):
 
 def filter_data(filter_store):
     """Filter data based on all selected filters"""
-    filtered_data = processed_data.copy()
+    filtered_data = get_processed_data().copy()
 
     # Filter by year
     if filter_store.get("year") != "all":
@@ -530,7 +533,7 @@ def filter_data(filter_store):
         filtered_data = filtered_data[mask]
 
     # Filter by quality thresholds
-    for metric in filter_options['metric_ranges']:
+    for metric in get_filter_options()['metric_ranges']:
         threshold_key = f"{metric.lower().replace(' ', '_')}_threshold"
         if threshold_key in filter_store and metric in filtered_data.columns:
             min_val, max_val = filter_store[threshold_key]
@@ -540,7 +543,7 @@ def filter_data(filter_store):
             ]
 
     # Filter by dataset sizes
-    for col in filter_options['dataset_ranges'].keys():
+    for col in get_filter_options()['dataset_ranges'].keys():
         range_key = f"{col.lower().replace(' ', '_')}_range"
         if range_key in filter_store and col in filtered_data.columns:
             min_val, max_val = filter_store[range_key]
@@ -645,11 +648,12 @@ def manage_presets(save_clicks, selected_preset, clear_clicks, current_filters, 
 
     elif trigger_id == "clear-filters-btn" and clear_clicks:
         # Clear all filters
+        filter_options = get_filter_options()
         default_filters = {
             "year": "all",
             "ml_category": "all",
             "ml_methods": ["all"],
-            "year_range": [filter_options['year_range'].min(), filter_options['year_range'].max()],
+            "year_range": [filter_options['year_range'].min(), filter_options['year_range'].max()] if 'year_range' in filter_options else [get_processed_data()['Year'].min(), get_processed_data()['Year'].max()],
             "region_broad": "all",
             "region_specific": "all",
             "taxa": "all",
@@ -685,7 +689,7 @@ def aggregate_country_data(filtered_data):
     country_counts = country_counts.rename(columns={'id': 'study_count'})
 
     # Merge with country geodata
-    merged_data = data_processor.gdf.merge(
+    merged_data = get_data_processor().gdf.merge(
         country_counts,
         left_on='NAME',
         right_on='Country',
@@ -701,10 +705,8 @@ def aggregate_country_data(filtered_data):
 
 
 @app.callback(
-    Output("choropleth-map", "figure"),
-    [
-        Input("filter-store", "data")
-    ]
+    Output("choropleth-map-loading", "children"),
+    [Input("filter-store", "data")]
 )
 def update_map(filter_data_store):
     """Update map based on all selected filters"""
@@ -720,9 +722,9 @@ def update_map(filter_data_store):
     # Base layer (all countries in light gray)
     fig.add_trace(
         go.Choroplethmapbox(
-            geojson=geojson_data,
-            locations=data_processor.gdf["NAME"],
-            z=[0] * len(data_processor.gdf),
+            geojson=get_geojson_data(),
+            locations=get_data_processor().gdf["NAME"],
+            z=[0] * len(get_data_processor().gdf),
             colorscale=[[0, "rgba(220,220,220,0.3)"], [1, "rgba(220,220,220,0.3)"]],
             featureidkey="properties.NAME",
             showscale=False,
@@ -764,7 +766,7 @@ def update_map(filter_data_store):
 
             fig.add_trace(
                 go.Choroplethmapbox(
-                    geojson=geojson_data,
+                    geojson=get_geojson_data(),
                     locations=countries_with_data["NAME"],
                     z=countries_with_data["study_count"],
                     colorscale="Viridis",
@@ -800,4 +802,9 @@ def update_map(filter_data_store):
         uirevision="constant",  # Maintains zoom/pan state
     )
 
-    return fig
+    from dash import dcc
+    return dcc.Loading(
+        id="choropleth-map-loading-inner",
+        type="circle",
+        children=[dcc.Graph(figure=fig, id="choropleth-map")]
+    )

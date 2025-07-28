@@ -1,5 +1,5 @@
 from dash import dcc, html
-from src.app.components.data.data_processing import filter_options
+from src.app.components.data.data_processing import get_filter_options
 
 # --- Taxa image/icon mapping (add your own images to assets/taxa/)
 TAXA_IMAGES = {
@@ -24,6 +24,7 @@ TAXA_COLORS = {
 }
 
 def taxa_selection_page():
+    filter_options = get_filter_options()
     taxa_options = filter_options.get('taxa_options', [])
     taxa_names = [opt['value'] for opt in taxa_options if opt['value'] != 'all']
     # Remove duplicates and sort

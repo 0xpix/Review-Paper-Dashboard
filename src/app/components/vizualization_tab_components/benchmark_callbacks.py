@@ -4,7 +4,7 @@ import plotly.express as px
 import pandas as pd
 import numpy as np
 from src.app.app import app
-from src.app.components.data.data_processing import data_processor, processed_data, filter_options
+from src.app.components.data.data_processing import get_data_processor, get_processed_data, get_filter_options
 import warnings
 warnings.filterwarnings('ignore')
 
@@ -13,7 +13,7 @@ QUALITY_METRICS = ['Accuracy', 'Precision', 'Recall', 'F1 Score', 'Specificity',
 
 def prepare_quality_data():
     """Prepare data with quality metrics for analysis"""
-    quality_data = processed_data.copy()
+    quality_data = get_processed_data().copy()
 
     # Convert quality metrics to numeric, handling NaN values
     for metric in QUALITY_METRICS:
@@ -77,7 +77,7 @@ def update_study_options(year_filter, ml_filter, taxa_filter):
         return []
 
 @app.callback(
-    Output("benchmark-chart", "figure"),
+    Output("benchmark-chart-loading", "children"),
     [
         Input("benchmark-viz-type", "value"),
         Input("benchmark-metric-filter", "value"),
@@ -108,31 +108,36 @@ def update_benchmark_chart(viz_type, metric_filter, year_filter, ml_filter, taxa
             has_quality_data = filtered_data[quality_cols].notna().any(axis=1)
             filtered_data = filtered_data[has_quality_data]
 
-        if filtered_data.empty:
-            return create_no_data_figure("No data available with the selected filters")
 
-        # Create different visualizations
-        if viz_type == "radar":
-            return create_radar_chart(filtered_data, selected_studies)
+        if filtered_data.empty:
+            fig = create_no_data_figure("No data available with the selected filters")
+        elif viz_type == "radar":
+            fig = create_radar_chart(filtered_data, selected_studies)
         elif viz_type == "heatmap":
-            return create_quality_heatmap(filtered_data)
+            fig = create_quality_heatmap(filtered_data)
         elif viz_type == "trends":
-            return create_trends_chart(filtered_data, metric_filter)
+            fig = create_trends_chart(filtered_data, metric_filter)
         elif viz_type == "comparative":
-            return create_comparative_chart(filtered_data, metric_filter)
+            fig = create_comparative_chart(filtered_data, metric_filter)
         elif viz_type == "rankings_viz":
-            return create_rankings_chart(filtered_data)
+            fig = create_rankings_chart(filtered_data)
         elif viz_type == "gaps_viz":
-            return create_gaps_chart(filtered_data)
+            fig = create_gaps_chart(filtered_data)
         else:
-            return create_no_data_figure("Please select a visualization type")
+            fig = create_no_data_figure("Please select a visualization type")
+        from dash import dcc
+        return dcc.Loading(
+            id="benchmark-chart-loading-inner",
+            type="circle",
+            children=[dcc.Graph(figure=fig, id="benchmark-chart")]
+        )
 
     except Exception as e:
         print(f"Error in benchmark chart: {e}")
         return create_no_data_figure(f"Error: {str(e)}")
 
 @app.callback(
-    Output("benchmark-table", "children"),
+    Output("benchmark-table-loading", "children"),
     [
         Input("benchmark-analysis-type", "value"),
         Input("benchmark-year-filter", "value"),
@@ -161,15 +166,21 @@ def update_benchmark_table(analysis_type, year_filter, ml_filter, taxa_filter):
             has_quality_data = filtered_data[quality_cols].notna().any(axis=1)
             filtered_data = filtered_data[has_quality_data]
 
-        if filtered_data.empty:
-            return html.Div("No data available", className="no-data-message")
 
-        if analysis_type == "rankings":
-            return create_rankings_table(filtered_data)
+        if filtered_data.empty:
+            table = html.Div("No data available", className="no-data-message")
+        elif analysis_type == "rankings":
+            table = create_rankings_table(filtered_data)
         elif analysis_type == "gaps":
-            return create_gaps_table(filtered_data)
+            table = create_gaps_table(filtered_data)
         else:
-            return create_summary_table(filtered_data)
+            table = create_summary_table(filtered_data)
+        from dash import dcc
+        return dcc.Loading(
+            id="benchmark-table-loading-inner",
+            type="circle",
+            children=[table]
+        )
 
     except Exception as e:
         print(f"Error in benchmark table: {e}")

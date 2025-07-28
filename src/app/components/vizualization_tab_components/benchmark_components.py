@@ -3,7 +3,7 @@ from dash import html
 # Benchmark summary table and chart logic
 import plotly.graph_objects as go
 from dash import html, dcc
-from src.app.components.data.data_processing import data_processor, processed_data, filter_options
+from src.app.components.data.data_processing import get_data_processor, get_processed_data, get_filter_options
 
 def create_benchmark_summary_table(summary_stats):
     if not summary_stats:
@@ -118,7 +118,7 @@ benchmark_filters = html.Div([
     html.Label("Year:", className="sidebar-label"),
     dcc.Dropdown(
         id="benchmark-year-filter",
-        options=filter_options['years_options'], # type: ignore
+        options=get_filter_options()['years_options'], # type: ignore
         value="all",
         clearable=False,
         style={"marginBottom": "10px"}
@@ -127,7 +127,7 @@ benchmark_filters = html.Div([
     html.Label("ML Category:", className="sidebar-label"),
     dcc.Dropdown(
         id="benchmark-ml-filter",
-        options=filter_options['ml_category_options'], # type: ignore
+        options=get_filter_options()['ml_category_options'], # type: ignore
         value="all",
         clearable=False,
         style={"marginBottom": "10px"}
@@ -136,7 +136,7 @@ benchmark_filters = html.Div([
     html.Label("Taxa Order:", className="sidebar-label"),
     dcc.Dropdown(
         id="benchmark-taxa-filter",
-        options=filter_options['taxa_options'], # type: ignore
+        options=get_filter_options()['taxa_options'], # type: ignore
         value="all",
         clearable=False,
         style={"marginBottom": "15px"}
@@ -177,18 +177,9 @@ benchmark_content = html.Div([
         type="circle",
         children=[
             # Chart Area
-            html.Div([
-                dcc.Graph(
-                    id="benchmark-chart",
-                    style={'height': '600px'},
-                    config={"displayModeBar": True}
-                )
-            ], style={"marginBottom": "20px"}),
-
+            html.Div(id="benchmark-chart-loading", style={"marginBottom": "20px"}),
             # Table/Information Area
-            html.Div([
-                html.Div(id="benchmark-table")
-            ])
+            html.Div(id="benchmark-table-loading")
         ]
     )
 ])
@@ -205,4 +196,3 @@ benchmark_tab_layout = html.Div([
         benchmark_content
     ], className="main-content-container", style={"width": "75%"})
 ], className="parent-container")
-

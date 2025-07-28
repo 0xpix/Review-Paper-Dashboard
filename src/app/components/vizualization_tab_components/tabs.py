@@ -1,10 +1,10 @@
 from dash import html, dcc
-from src.app.components.data.data_processing import data_processor, processed_data, filter_options
+from src.app.components.data.data_processing import get_data_processor, get_processed_data, get_filter_options
 
 # Year dropdown
 year_dropdown = dcc.Dropdown(
     id="year-dropdown",
-    options=filter_options['years_options'],  # type: ignore
+    options=get_filter_options()['years_options'],  # type: ignore
     value="all",
     clearable=False,
 )
@@ -85,7 +85,7 @@ charts_content = html.Div([
         html.Label("Filter by Year:", className="sidebar-label"),
         dcc.Dropdown(
             id="chart-year-filter",
-            options=filter_options['years_options'],  # type: ignore
+            options=get_filter_options()['years_options'],  # type: ignore
             value="all",
             clearable=False
         ),
@@ -93,7 +93,7 @@ charts_content = html.Div([
         html.Label("Filter by ML Category:", className="sidebar-label"),
         dcc.Dropdown(
             id="chart-ml-filter",
-            options=filter_options['ml_category_options'],  # type: ignore
+            options=get_filter_options()['ml_category_options'],  # type: ignore
             value="all",
             clearable=False
         ),
@@ -101,7 +101,7 @@ charts_content = html.Div([
         html.Label("Filter by Region:", className="sidebar-label"),
         dcc.Dropdown(
             id="chart-region-filter",
-            options=filter_options['region_broad_options'],  # type: ignore
+            options=get_filter_options()['region_broad_options'],  # type: ignore
             value="all",
             clearable=False
         ),
@@ -109,7 +109,7 @@ charts_content = html.Div([
         html.Label("Filter by Taxa:", className="sidebar-label"),
         dcc.Dropdown(
             id="chart-taxa-filter",
-            options=filter_options['taxa_options'],  # type: ignore
+            options=get_filter_options()['taxa_options'],  # type: ignore
             value="all",
             clearable=False
         )
