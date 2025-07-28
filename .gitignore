@@ -19,7 +19,6 @@ data/processed/disease/merged_dataset.csv
 src/models/xgb_randforest/
 results/
 
-
 # Ignore cache files
 src/data/species_cache.sqlite
 .ipynb_checkpoints
