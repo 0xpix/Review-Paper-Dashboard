@@ -55,11 +55,13 @@ def render_main_content(active_tab):
                             config={"displayModeBar": True},
                             style={'height': '700px'}
                         ),
+                        dcc.Store(id="chart-export-store"),
+                        dcc.Download(id="download-chart-csv"),
                         html.Div([
-                            html.Button("Download PNG", id="btn-chart-png", n_clicks=0, className="btn"),
-                            html.Button("Download CSV", id="btn-chart-csv", n_clicks=0, className="btn", style={"marginLeft": "8px"}),
-                            dcc.Download(id="download-chart-csv")
+                            html.Button("Download PNG", id="btn-chart-png", n_clicks=0, className="linklike"),
+                            html.Button("Download CSV", id="btn-chart-csv", n_clicks=0, className="linklike", style={"marginLeft": "8px"})
                         ], style={"marginTop": "10px"}),
+                        html.Div(id="png-dummy", style={"display":"none"}),
                         html.Div(id="charts-kpis", className="kpi-grid")
                     ])
                 ]
@@ -86,7 +88,7 @@ def _filter_for_charts(df: pd.DataFrame, year_v, ml_v, region_v, taxa_v) -> pd.D
     return out
 
 
-def _build_time_trend_df(df: pd.DataFrame, agg_mode: str, smooth: bool, cumulative: bool) -> pd.DataFrame:
+def _build_time_trend_df(df: pd.DataFrame, agg_mode: str, smooth: bool, cumulative: bool, ma_window: int = 7) -> pd.DataFrame:
     if df is None or df.empty:
         return pd.DataFrame(columns=["Year", "count"])  # empty
     counts = df.groupby('Year').size().reset_index(name='count').sort_values('Year')
@@ -100,7 +102,7 @@ def _build_time_trend_df(df: pd.DataFrame, agg_mode: str, smooth: bool, cumulati
         else:
             counts['cum_count'] = counts['count'].cumsum()
     if smooth:
-        window = 7
+        window = max(int(ma_window or 7), 1)
         if agg_mode == 'share':
             counts['ma'] = counts['share'].rolling(window, min_periods=1, center=False).mean()
         else:
@@ -120,12 +122,12 @@ def _value_and_title_suffix(agg_mode: str, smooth: bool, cumulative: bool):
     return suffix
 
 
-def create_time_trend_chart(data: pd.DataFrame, agg_mode: str, smooth: bool, cumulative: bool, y_scale: str) -> go.Figure:
+def create_time_trend_chart(data: pd.DataFrame, agg_mode: str, smooth: bool, cumulative: bool, y_scale: str, ma_window: int = 7, trendline: bool = False) -> go.Figure:
     """Create enhanced studies over time line chart with options."""
     if data is None or data.empty:
         return go.Figure().add_annotation(text="No data available", x=0.5, y=0.5, showarrow=False)
 
-    df = _build_time_trend_df(data, agg_mode, smooth, cumulative)
+    df = _build_time_trend_df(data, agg_mode, smooth, cumulative, ma_window)
     if df.empty:
         return go.Figure().add_annotation(text="No data available", x=0.5, y=0.5, showarrow=False)
 
@@ -164,18 +166,55 @@ def create_time_trend_chart(data: pd.DataFrame, agg_mode: str, smooth: bool, cum
                 x=df['Year'],
                 y=df['ma'],
                 mode='lines',
-                name='7-yr MA',
+                name=f'{ma_window}-yr MA',
                 line=dict(color='#ff7f0e', width=2, dash='dash'),
                 hovertemplate=(
                     'Year: %{x}<br>' +
-                    ('7-yr MA (Share %): %{{y:.2f}}' if agg_mode == 'share' else '7-yr MA (Count): %{{y:.2f}}') +
+                    (f"{ma_window}-yr MA (Share %): %{{y:.2f}}" if agg_mode == 'share' else f"{ma_window}-yr MA (Count): %{{y:.2f}}") +
                     '<extra></extra>'
                 )
             )
         )
 
+    # Optionally add trendline (OLS) on the primary series
+    if trendline and not df.empty:
+        try:
+            import numpy as np
+            x = np.array(df['Year'], dtype=float)
+            y = np.array(df[y_field], dtype=float)
+            if len(x) >= 2:
+                m, b = np.polyfit(x, y, 1)
+                y_fit = m * x + b
+                fig.add_trace(
+                    go.Scatter(
+                        x=df['Year'],
+                        y=y_fit,
+                        mode='lines',
+                        name='Trendline',
+                        line=dict(color='#2ca02c', width=2, dash='dot'),
+                        hovertemplate='Year: %{x}<br>Trend: %{y:.2f}<extra></extra>'
+                    )
+                )
+                trend_suffix = f", trend {m:+.2f}/yr"
+            else:
+                trend_suffix = ""
+        except Exception:
+            trend_suffix = ""
+    else:
+        trend_suffix = ""
+
+    # Build dynamic suffix including MA window when smoothing is on
+    parts = []
+    if agg_mode == 'share':
+        parts.append('share')
+    if smooth:
+        parts.append(f'smoothed ({ma_window}y)')
+    if cumulative:
+        parts.append('cumulative')
+    suffix = (' — ' + ', '.join(parts)) if parts else ''
+
     fig.update_layout(
-        title=f"Studies Over Time{_value_and_title_suffix(agg_mode, smooth, cumulative)}",
+        title=f"Studies Over Time{suffix}{trend_suffix}",
         xaxis_title="Year",
         yaxis_title=y_title,
         margin=dict(l=60, r=40, t=60, b=60),
@@ -294,6 +333,7 @@ def create_heatmap_chart(data: pd.DataFrame) -> go.Figure:
 
 @app.callback(
     Output("main-chart", "figure"),
+    Output("chart-export-store", "data"),
     Input("sidebar-tabs", "value"),
     Input("chart-type-dropdown", "value"),
     Input("chart-year-filter", "value"),
@@ -302,37 +342,155 @@ def create_heatmap_chart(data: pd.DataFrame) -> go.Figure:
     Input("chart-taxa-filter", "value"),
     Input("chart-agg-mode", "value"),
     Input("chart-smoothing", "value"),
+    Input("chart-ma-window", "value"),
+    Input("chart-trendline", "value"),
     Input("chart-cumulative", "value"),
     Input("chart-y-scale", "value"),
 )
 def update_main_chart(active_tab, chart_type, year_v, ml_v, region_v, taxa_v,
-                      agg_mode, smoothing, cumulative, y_scale):
+                      agg_mode, smoothing, ma_window, trendline, cumulative, y_scale):
     if active_tab != "charts":
-        return go.Figure()  # don’t render when tab is inactive
+        # Always return a payload for export store
+        return go.Figure(), {"columns": [], "data": []}
 
     df = get_processed_data()
     if df is None or df.empty:
-        return go.Figure().add_annotation(text="No data available", x=0.5, y=0.5, showarrow=False)
+        empty_fig = go.Figure().add_annotation(text="No data available", x=0.5, y=0.5, showarrow=False)
+        return empty_fig, {"columns": [], "data": []}
 
     df_filtered = _filter_for_charts(df, year_v, ml_v, region_v, taxa_v)
 
     # Guard analysis controls based on chart type
     agg_mode = agg_mode or 'count'
     smooth_flag = "ma" in (smoothing or []) if chart_type == 'time_trend' else False
+    ma_window = int(ma_window or 7)
+    trend_flag = ("ols" in (trendline or [])) if chart_type == 'time_trend' else False
     cum_flag = "cum" in (cumulative or []) if chart_type == 'time_trend' else False
     y_scale = (y_scale or 'linear') if chart_type in ('time_trend', 'ml_categories', 'regions', 'taxa') else 'linear'
 
+    # Always produce an export dataset matching the rendered figure
+    export_df = pd.DataFrame()
+    fig = go.Figure()
     if chart_type == "time_trend":
-        return create_time_trend_chart(df_filtered, agg_mode, smooth_flag, cum_flag, y_scale)
+        # Build base aggregation
+        base = df_filtered.groupby('Year').size().reset_index(name='count').sort_values('Year')
+        if agg_mode == 'share':
+            total = base['count'].sum()
+            base['share'] = (base['count'] / total * 100.0) if total > 0 else 0
+        # Smoothing strategy
+        n = len(base)
+        use_smooth = smooth_flag and n >= 5
+        if use_smooth:
+            if n < 7:
+                # EMA
+                def _ema(vals, alpha=0.5):
+                    out = []
+                    prev = None
+                    for v in vals:
+                        prev = v if prev is None else alpha * v + (1 - alpha) * prev
+                        out.append(prev)
+                    return out
+                target = 'share' if agg_mode == 'share' else 'count'
+                base['ema'] = _ema(base[target].astype(float).tolist(), alpha=0.5)
+            else:
+                w = max(3, min(int(ma_window or 7), n))
+                target = 'share' if agg_mode == 'share' else 'count'
+                base['ma'] = base[target].rolling(window=w, min_periods=3).mean()
+        # Cumulative
+        if cum_flag:
+            if agg_mode == 'share':
+                base['cum_share'] = base['share'].cumsum()
+            else:
+                base['cum_count'] = base['count'].cumsum()
+        # Choose display series
+        if cum_flag and agg_mode == 'share':
+            y_field = 'cum_share'; y_title = 'Cumulative Share (%)'
+        elif cum_flag and agg_mode != 'share':
+            y_field = 'cum_count'; y_title = 'Cumulative Studies'
+        elif not cum_flag and agg_mode == 'share':
+            y_field = 'share'; y_title = 'Share (%)'
+        else:
+            y_field = 'count'; y_title = 'Number of Studies'
+
+        # Build figure
+        fig = go.Figure()
+        fig.add_trace(go.Scatter(
+            x=base['Year'], y=base[y_field], mode='lines+markers', name='Series',
+            line=dict(color='#007bff', width=3), marker=dict(size=7, color='#007bff'),
+            hovertemplate=(
+                'Year: %{x}<br>' + (f"{y_title}: %{{y:.2f}}" if 'Share' in y_title else f"{y_title}: %{{y:,}}") + '<extra></extra>'
+            )
+        ))
+        # Smoothed overlay
+        if smooth_flag and n >= 5:
+            if n < 7 and 'ema' in base.columns:
+                fig.add_trace(go.Scatter(
+                    x=base['Year'], y=base['ema'], mode='lines', name='EMA (α=0.5)',
+                    line=dict(color='#ff7f0e', width=2, dash='dash'),
+                    hovertemplate='Year: %{x}<br>EMA: %{y:.2f}<extra></extra>'
+                ))
+            elif 'ma' in base.columns:
+                fig.add_trace(go.Scatter(
+                    x=base['Year'], y=base['ma'], mode='lines', name=f'{max(3, min(int(ma_window or 7), n))}-yr MA',
+                    line=dict(color='#ff7f0e', width=2, dash='dash'),
+                    hovertemplate='Year: %{x}<br>MA: %{y:.2f}<extra></extra>'
+                ))
+        # Trendline
+        trend_suffix = ''
+        if trend_flag and n >= 2:
+            try:
+                import numpy as np
+                xs = base['Year'].astype(float).to_numpy()
+                ys = base[y_field].astype(float).to_numpy()
+                m, b = np.polyfit(xs, ys, 1)
+                fig.add_trace(go.Scatter(x=base['Year'], y=m*xs+b, mode='lines', name='Trend',
+                                         line=dict(color='#2ca02c', width=2, dash='dot'),
+                                         hovertemplate='Year: %{x}<br>Trend: %{y:.2f}<extra></extra>'))
+                trend_suffix = f", trend (Δ≈{m:.2f}/yr)"
+            except Exception:
+                trend_suffix = ''
+
+        # Title suffix
+        parts = []
+        if agg_mode == 'share': parts.append('share')
+        if smooth_flag and n >= 5:
+            parts.append('smoothed (EMA)' if n < 7 else f'smoothed ({max(3, min(int(ma_window or 7), n))}y)')
+        if cum_flag: parts.append('cumulative')
+        suffix = (' — ' + ', '.join(parts)) if parts else ''
+        fig.update_layout(
+            title=f"Studies Over Time{suffix}{trend_suffix}",
+            xaxis_title='Year', yaxis_title=y_title, height=600, margin=dict(l=60, r=40, t=60, b=60),
+            font=dict(size=14), showlegend=True, plot_bgcolor='white', paper_bgcolor='white')
+        fig.update_xaxes(showgrid=True, gridwidth=1, gridcolor='lightgray', type='category')
+        fig.update_yaxes(showgrid=True, gridwidth=1, gridcolor='lightgray', type=y_scale or 'linear')
+        export_df = base.copy()
     elif chart_type == "ml_categories":
-        return create_ml_categories_chart(df_filtered, agg_mode)
+        fig = create_ml_categories_chart(df_filtered, agg_mode)
+        counts = df_filtered['ML Algorithm Category'].value_counts().rename_axis('ML Category').reset_index(name='count')
+        if agg_mode == 'share':
+            total = counts['count'].sum(); counts['share'] = (counts['count']/total*100.0).round(2) if total>0 else 0
+        export_df = counts
     elif chart_type == "regions":
-        return create_regions_chart(df_filtered, agg_mode)
+        fig = create_regions_chart(df_filtered, agg_mode)
+        counts = df_filtered['Region Broad'].value_counts().rename_axis('Region').reset_index(name='count')
+        if agg_mode == 'share':
+            total = counts['count'].sum(); counts['share'] = (counts['count']/total*100.0).round(2) if total>0 else 0
+        export_df = counts
     elif chart_type == "taxa":
-        return create_taxa_chart(df_filtered, agg_mode)
+        fig = create_taxa_chart(df_filtered, agg_mode)
+        counts = df_filtered['Taxa Order List'].value_counts().rename_axis('Taxa').reset_index(name='count')
+        if agg_mode == 'share':
+            total = counts['count'].sum(); counts['share'] = (counts['count']/total*100.0).round(2) if total>0 else 0
+        export_df = counts
     elif chart_type == "heatmap":
-        return create_heatmap_chart(df_filtered)
-    return go.Figure()
+        fig = create_heatmap_chart(df_filtered)
+        export_df = df_filtered.groupby(["Year","ML Algorithm Category"]).size().rename('count').reset_index()
+    else:
+        fig = go.Figure()
+        export_df = pd.DataFrame()
+
+    payload = {"columns": list(export_df.columns), "data": export_df.to_dict("records")}
+    return fig, payload
 
 
 # Visibility toggles for Charts tab controls using className (collapses gaps)
@@ -343,6 +501,8 @@ def update_main_chart(active_tab, chart_type, year_v, ml_v, region_v, taxa_v,
     Output("chart-taxa-filter-wrap", "className"),
     Output("analysis-agg-wrap", "className"),
     Output("analysis-smooth-wrap", "className"),
+    Output("analysis-ma-window-wrap", "className"),
+    Output("analysis-trend-wrap", "className"),
     Output("analysis-cum-wrap", "className"),
     Output("analysis-yscale-wrap", "className"),
     Input("chart-type-dropdown", "value"),
@@ -351,21 +511,71 @@ def toggle_chart_controls(chart_type):
     def show(b):
         return "sidebar-group" if b else "sidebar-group hidden"
     if chart_type == "time_trend":
-        return (show(False), show(True), show(True), show(True),
-                show(True), show(True), show(True), show(True))
-    if chart_type == "ml_categories":
-        return (show(True), show(False), show(True), show(True),
-                show(True), show(False), show(False), show(True))
-    if chart_type == "regions":
-        return (show(True), show(True), show(False), show(True),
-                show(True), show(False), show(False), show(True))
-    if chart_type == "taxa":
-        return (show(True), show(True), show(True), show(False),
-                show(True), show(False), show(False), show(True))
-    if chart_type == "heatmap":
-        return (show(False), show(False), show(True), show(True),
-                show(False), show(False), show(False), show(False))
-    return ("sidebar-group",) * 8
+        return (
+            show(False),  # year filter hidden for time_trend
+            show(True),
+            show(True),
+            show(True),
+            show(True),   # agg
+            show(True),   # smoothing
+            show(True),   # ma window
+            show(True),   # trendline
+            show(True),   # cumulative
+            show(True),   # y-scale
+        )
+    elif chart_type == "ml_categories":
+        return (
+            show(True),
+            show(False),  # ml filter hidden (category is the x-axis)
+            show(True),
+            show(True),
+            show(True),   # agg
+            show(False),  # smoothing off
+            show(False),  # ma window off
+            show(False),  # trendline off
+            show(False),  # cumulative off
+            show(True),   # y-scale on (for count/share axis)
+        )
+    elif chart_type == "regions":
+        return (
+            show(True),
+            show(True),
+            show(False),  # region filter hidden (category is the y-axis)
+            show(True),
+            show(True),   # agg
+            show(False),  # smoothing off
+            show(False),  # ma window off
+            show(False),  # trendline off
+            show(False),  # cumulative off
+            show(True),   # y-scale on
+        )
+    elif chart_type == "taxa":
+        return (
+            show(True),
+            show(True),
+            show(True),
+            show(False),  # taxa filter hidden (category is the y-axis)
+            show(True),   # agg
+            show(False),  # smoothing off
+            show(False),  # ma window off
+            show(False),  # trendline off
+            show(False),  # cumulative off
+            show(True),   # y-scale on
+        )
+    elif chart_type == "heatmap":
+        return (
+            show(False),  # year filter hidden (all years on axis)
+            show(False),  # ml filter hidden (all categories on axis)
+            show(True),
+            show(True),
+            show(False),  # agg off
+            show(False),  # smoothing off
+            show(False),  # ma window off
+            show(False),  # trendline off
+            show(False),  # cumulative off
+            show(False),  # y-scale off
+        )
+    return ("sidebar-group",) * 10
 
 
 # KPI cards under the chart
@@ -451,6 +661,33 @@ def kpi(title: str, value: str):
     ], className="kpi-card")
 
 
+# Disable smoothing and show note when not enough data; note EMA vs MA behavior
+@app.callback(
+    Output('chart-smoothing', 'disabled'),
+    Output('smoothing-note', 'children'),
+    Input('sidebar-tabs', 'value'),
+    Input('chart-type-dropdown', 'value'),
+    Input('chart-year-filter', 'value'),
+    Input('chart-ml-filter', 'value'),
+    Input('chart-region-filter', 'value'),
+    Input('chart-taxa-filter', 'value'),
+)
+def smoothing_state(active_tab, chart_type, year_v, ml_v, region_v, taxa_v):
+    if active_tab != 'charts' or chart_type != 'time_trend':
+        return False, ''
+    df = get_processed_data()
+    if df is None or df.empty:
+        return True, 'No data'
+    df_f = _filter_for_charts(df, year_v, ml_v, region_v, taxa_v)
+    years = sorted(df_f['Year'].dropna().unique().tolist()) if df_f is not None and not df_f.empty else []
+    n = len(years)
+    if n < 5:
+        return True, 'Smoothing disabled: not enough data'
+    if n < 7:
+        return False, 'EMA will be used (n<7)'
+    return False, ''
+
+
 # Reset hidden filters when chart type changes (prevent hidden filter values from affecting data)
 @app.callback(
     Output("chart-year-filter", "value"),
@@ -476,11 +713,11 @@ def reset_hidden_filters(chart_type):
     return y, ml, r, t
 
 
-def _build_dataset_for_download(df_filtered: pd.DataFrame, chart_type: str, agg_mode: str, smoothing: bool, cumulative: bool) -> pd.DataFrame:
+def _build_dataset_for_download(df_filtered: pd.DataFrame, chart_type: str, agg_mode: str, smoothing: bool, cumulative: bool, ma_window: int = 7) -> pd.DataFrame:
     if df_filtered is None:
         return pd.DataFrame()
     if chart_type == 'time_trend':
-        out = _build_time_trend_df(df_filtered, agg_mode, smoothing, cumulative)
+        out = _build_time_trend_df(df_filtered, agg_mode, smoothing, cumulative, ma_window)
         return out
     if chart_type == 'ml_categories':
         counts = df_filtered['ML Algorithm Category'].value_counts().reset_index()
@@ -517,44 +754,27 @@ def _build_dataset_for_download(df_filtered: pd.DataFrame, chart_type: str, agg_
 @app.callback(
     Output('download-chart-csv', 'data'),
     Input('btn-chart-csv', 'n_clicks'),
-    State("sidebar-tabs", "value"),
-    State("chart-type-dropdown", "value"),
-    State("chart-year-filter", "value"),
-    State("chart-ml-filter", "value"),
-    State("chart-region-filter", "value"),
-    State("chart-taxa-filter", "value"),
-    State("chart-agg-mode", "value"),
-    State("chart-smoothing", "value"),
-    State("chart-cumulative", "value"),
+    State('chart-export-store', 'data'),
     prevent_initial_call=True
 )
-def download_chart_csv(n_clicks, active_tab, chart_type, year_v, ml_v, region_v, taxa_v, agg_mode, smoothing, cumulative):
-    if not n_clicks or active_tab != 'charts':
+def download_chart_csv(n_clicks, payload):
+    if not n_clicks:
         return no_update
-    df = get_processed_data()
-    if df is None or df.empty:
-        return no_update
-    df_filtered = _filter_for_charts(df, year_v, ml_v, region_v, taxa_v)
-    dataset = _build_dataset_for_download(df_filtered, chart_type, agg_mode or 'count', "ma" in (smoothing or []), "cum" in (cumulative or []))
-    if dataset is None or dataset.empty:
-        return no_update
-    # Use pandas to_csv in-memory and return plain content for broad Dash compatibility
-    csv_text = dataset.to_csv(index=False)
-    return {"content": csv_text, "filename": f"\"{chart_type}.csv\"", "type": "text/csv"}
+    import pandas as pd
+    if not payload or not payload.get('columns'):
+        # Provide a tiny CSV to avoid blank download issues
+        return {"content": "", "filename": "\"chart.csv\"", "type": "text/csv"}
+    df = pd.DataFrame(payload['data'], columns=payload['columns'])
+    csv_text = df.to_csv(index=False)
+    return {"content": csv_text, "filename": "\"chart.csv\"", "type": "text/csv"}
 
 
 # Client-side callback to download PNG using Plotly.downloadImage
 app.clientside_callback(
     """
-    function(n){
-        if(!n){return window.dash_clientside.no_update;}
-        const gd = document.getElementById('main-chart');
-        if(gd && window.Plotly){
-            try { window.Plotly.downloadImage(gd, {format: 'png', filename: 'chart'}); } catch(e) {}
-        }
-        return 0; // reset n_clicks
-    }
+    function(n, chartType){ return window.dash_clientside.charts.downloadPNG(n, chartType); }
     """,
-    Output('btn-chart-png','n_clicks'),
-    Input('btn-chart-png','n_clicks')
+    Output('png-dummy','children'),
+    Input('btn-chart-png','n_clicks'),
+    State('chart-type-dropdown','value')
 )
