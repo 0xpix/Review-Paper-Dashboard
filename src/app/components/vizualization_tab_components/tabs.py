@@ -140,7 +140,29 @@ charts_content = html.Div([
                 options=[{"label": "Smooth (7-yr MA)", "value": "ma"}],
                 inputStyle={"marginRight": "6px"}
             ),
+            html.Small(id="smoothing-note", className="muted")
     ], id="analysis-smooth-wrap", className="sidebar-group"),
+        html.Div([
+            html.Label("MA Window:", className="sidebar-label"),
+            dcc.Dropdown(
+                id="chart-ma-window",
+                value=7,
+                clearable=False,
+                options=[
+                    {"label": "3 years", "value": 3},
+                    {"label": "5 years", "value": 5},
+                    {"label": "7 years", "value": 7}
+                ]
+            ),
+        ], id="analysis-ma-window-wrap", className="sidebar-group"),
+        html.Div([
+            dcc.Checklist(
+                id="chart-trendline",
+                value=[],
+                options=[{"label": "Trendline (OLS)", "value": "ols"}],
+                inputStyle={"marginRight": "6px"}
+            ),
+        ], id="analysis-trend-wrap", className="sidebar-group"),
     html.Div([
             dcc.Checklist(
                 id="chart-cumulative",
