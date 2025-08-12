@@ -68,7 +68,8 @@ charts_content = html.Div([
     html.Div([
         html.Label("Chart Filters", className="sidebar-title"),
         html.Br(className="sidebar-br"),
-        html.Label("Select Chart Type:", className="sidebar-label"),
+    html.Label("Select Chart Type:", className="sidebar-label"),
+    html.Span("?", className="help-tip", title="Chart Type changes which filters matter. Irrelevant filters will hide automatically."),
         dcc.Dropdown(
             id="chart-type-dropdown",
             options=[  # type: ignore
@@ -81,38 +82,84 @@ charts_content = html.Div([
             value="time_trend",
             clearable=False
         ),
-        html.Br(className="sidebar-br"),
-        html.Label("Filter by Year:", className="sidebar-label"),
-        dcc.Dropdown(
-            id="chart-year-filter",
-            options=get_filter_options()['years_options'],  # type: ignore
-            value="all",
-            clearable=False
-        ),
-        html.Br(className="sidebar-br"),
-        html.Label("Filter by ML Category:", className="sidebar-label"),
-        dcc.Dropdown(
-            id="chart-ml-filter",
-            options=get_filter_options()['ml_category_options'],  # type: ignore
-            value="all",
-            clearable=False
-        ),
-        html.Br(className="sidebar-br"),
-        html.Label("Filter by Region:", className="sidebar-label"),
-        dcc.Dropdown(
-            id="chart-region-filter",
-            options=get_filter_options()['region_broad_options'],  # type: ignore
-            value="all",
-            clearable=False
-        ),
-        html.Br(className="sidebar-br"),
-        html.Label("Filter by Taxa:", className="sidebar-label"),
-        dcc.Dropdown(
-            id="chart-taxa-filter",
-            options=get_filter_options()['taxa_options'],  # type: ignore
-            value="all",
-            clearable=False
-        )
+        html.Div([
+            html.Label("Filter by Year:", className="sidebar-label"),
+            dcc.Dropdown(
+                id="chart-year-filter",
+                options=get_filter_options()['years_options'],  # type: ignore
+                value="all",
+                clearable=False
+            ),
+        ], id="chart-year-filter-wrap", className="sidebar-group"),
+        html.Div([
+            html.Label("Filter by ML Category:", className="sidebar-label"),
+            dcc.Dropdown(
+                id="chart-ml-filter",
+                options=get_filter_options()['ml_category_options'],  # type: ignore
+                value="all",
+                clearable=False
+            ),
+        ], id="chart-ml-filter-wrap", className="sidebar-group"),
+        html.Div([
+            html.Label("Filter by Region:", className="sidebar-label"),
+            dcc.Dropdown(
+                id="chart-region-filter",
+                options=get_filter_options()['region_broad_options'],  # type: ignore
+                value="all",
+                clearable=False
+            ),
+        ], id="chart-region-filter-wrap", className="sidebar-group"),
+        html.Div([
+            html.Label("Filter by Taxa:", className="sidebar-label"),
+            dcc.Dropdown(
+                id="chart-taxa-filter",
+                options=get_filter_options()['taxa_options'],  # type: ignore
+                value="all",
+                clearable=False
+            ),
+        ], id="chart-taxa-filter-wrap", className="sidebar-group"),
+        html.Hr(),
+    html.Label("Analysis", className="sidebar-title"),
+        html.Span("?", className="help-tip", title="Some analysis options only apply to certain charts (e.g., smoothing only for time series)."),
+    html.Div([
+            html.Label("Aggregation:", className="sidebar-label"),
+            dcc.Dropdown(
+                id="chart-agg-mode",
+                clearable=False,
+                value="count",
+                options=[
+                    {"label": "Count", "value": "count"},
+                    {"label": "Share (%)", "value": "share"}
+                ]
+            ),
+    ], id="analysis-agg-wrap", className="sidebar-group"),
+    html.Div([
+            dcc.Checklist(
+                id="chart-smoothing",
+                value=[],
+                options=[{"label": "Smooth (7-yr MA)", "value": "ma"}],
+                inputStyle={"marginRight": "6px"}
+            ),
+    ], id="analysis-smooth-wrap", className="sidebar-group"),
+    html.Div([
+            dcc.Checklist(
+                id="chart-cumulative",
+                value=[],
+                options=[{"label": "Cumulative", "value": "cum"}]
+            ),
+    ], id="analysis-cum-wrap", className="sidebar-group"),
+    html.Div([
+            html.Label("Y-axis Scale:", className="sidebar-label"),
+            dcc.RadioItems(
+                id="chart-y-scale",
+                value="linear",
+                options=[
+                    {"label": "Linear", "value": "linear"},
+                    {"label": "Log", "value": "log"}
+                ],
+                inline=True
+            )
+    ], id="analysis-yscale-wrap", className="sidebar-group")
     ])
 ])
 
