@@ -281,10 +281,22 @@ def render_benchmark_chart(viz_type, metric, agg, label_mode, order, topk, horiz
             return fig, payload, None
         elif viz_type == "rankings_viz":
             fig = create_rankings_chart(df_f, label_mode)
-            ranked = df_f.dropna(subset=['Overall_Quality']).sort_values('Overall_Quality', ascending=False).head(15)
-            ranked = ensure_cols(ranked, ["Title", "Authors", "Year", "Dataset", "Model"])
-            ranked["label"] = ranked.apply(lambda r: make_label(r, label_mode), axis=1)
-            export_df = ranked[['label', 'id', 'Title', 'Overall_Quality']]
+            # Build export from the same aggregated-by-study data used in the chart
+            ranked = ensure_cols(df_f.copy(), ["Title", "Authors", "Year", "Dataset", "Model", "id"])\
+                .dropna(subset=['Overall_Quality'])
+            if ranked.empty:
+                return fig, {"columns": [], "data": []}, None
+            grouped = ranked.groupby('id', as_index=False).agg({
+                'Overall_Quality': 'mean',
+                'Title': 'first',
+                'Authors': 'first',
+                'Year': 'first',
+                'Dataset': 'first',
+                'Model': 'first'
+            })
+            grouped = grouped.sort_values('Overall_Quality', ascending=False).head(15)
+            grouped["label"] = grouped.apply(lambda r: make_label(r, label_mode), axis=1)
+            export_df = grouped[['label', 'id', 'Title', 'Overall_Quality']]
             payload = {"columns": list(export_df.columns), "data": export_df.to_dict("records")}
             return fig, payload, None
         elif viz_type == "gaps_viz":
@@ -622,32 +634,39 @@ def create_comparative_chart(data, metric_filter):
     return fig
 
 def create_rankings_chart(data, label_mode: str):
-    """Create rankings visualization"""
-    # Sort by overall quality
-    ranked_data = data.dropna(subset=['Overall_Quality']).sort_values('Overall_Quality', ascending=False).head(15)
-
-    if ranked_data.empty:
+    """Create rankings visualization aggregated by study (id)."""
+    df = ensure_cols(data.copy(), ["Title","Authors","Year","Dataset","Model","id"])\
+        .dropna(subset=['Overall_Quality'])
+    if df.empty:
         return create_no_data_figure("No studies with overall quality scores")
 
-    # Create study labels
-    ranked_data = ensure_cols(ranked_data, ["Title","Authors","Year","Dataset","Model","id"])
-    study_labels = [make_label(row, label_mode) for _, row in ranked_data.iterrows()]
+    grouped = df.groupby('id', as_index=False).agg({
+        'Overall_Quality': 'mean',
+        'Title': 'first',
+        'Authors': 'first',
+        'Year': 'first',
+        'Dataset': 'first',
+        'Model': 'first'
+    })
+    grouped = grouped.sort_values('Overall_Quality', ascending=False).head(15)
+
+    # Labels from aggregated meta
+    study_labels = [make_label(row, label_mode) for _, row in grouped.iterrows()]
 
     fig = go.Figure()
-
     fig.add_trace(go.Bar(
-        x=ranked_data['Overall_Quality'],
-    y=study_labels,
+        x=grouped['Overall_Quality'],
+        y=study_labels,
         orientation='h',
         marker_color='lightblue',
-        text=ranked_data['Overall_Quality'].round(3),
+        text=grouped['Overall_Quality'].round(3),
         textposition='auto'
     ))
 
     fig.update_layout(
         title="Top 15 Studies by Overall Quality Score",
         xaxis_title="Overall Quality Score",
-    yaxis_title="",
+        yaxis_title="",
         height=600,
         margin=dict(l=150, r=40, t=60, b=60),
         plot_bgcolor='white',
