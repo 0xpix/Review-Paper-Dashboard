@@ -61,100 +61,165 @@ def create_benchmark_bar_chart(benchmark_chart_data):
 benchmark_filters = html.Div([
     html.H4("Benchmark Analysis Settings", className="sidebar-title"),
 
-    # Analysis Type Selection
-    html.Label("Analysis Type:", className="sidebar-label"),
-    dcc.Dropdown(
-        id="benchmark-analysis-type",
-        options=[
-            {"label": "Study Rankings", "value": "rankings"},
-            {"label": "Quality Score Analytics", "value": "analytics"},
-            {"label": "Performance Gaps", "value": "gaps"}
-        ],
-        value="rankings",
-        clearable=False,
-        style={"marginBottom": "15px"}
-    ),
+    # Data & Metric
+    html.Div([
+        html.Label("Visualization Type:", className="sidebar-label"),
+        dcc.Dropdown(
+            id="benchmark-viz-type",
+            options=[
+                {"label": "Bar Rankings", "value": "rankings_viz"},
+                {"label": "Quality Heatmap", "value": "heatmap"},
+                {"label": "Trends Over Time", "value": "trends"},
+                {"label": "Comparative Analysis", "value": "comparative"},
+                {"label": "Radar Chart", "value": "radar"},
+                {"label": "Reporting Gaps", "value": "gaps_viz"}
+            ],
+            value="rankings_viz",
+            clearable=False,
+            style={"marginBottom": "10px"}
+        ),
+        html.Div([
+            html.Label("Metric:", className="sidebar-label"),
+            dcc.Dropdown(
+                id="benchmark-metric",
+                value="F1 Score",
+                clearable=False,
+                options=[{"label": m, "value": m} for m in ["Accuracy","Precision","Recall","F1 Score","Specificity","UAR", "all"]],
+                style={"marginBottom": "6px"}
+            )
+        ], id="section-metric"),
+        html.Div([
+            dcc.RadioItems(
+                id="benchmark-agg",
+                value="mean",
+                options=[{"label":"Mean (± Std)","value":"mean"},{"label":"Median (± IQR/2)","value":"median"}],
+                inline=True,
+                style={"marginBottom": "10px"}
+            )
+        ], id="section-agg")
+    ], className="sidebar-group"),
 
-    # Visualization Type Selection
-    html.Label("Visualization Type:", className="sidebar-label"),
-    dcc.Dropdown(
-        id="benchmark-viz-type",
-        options=[
-            {"label": "Radar Chart", "value": "radar"},
-            {"label": "Quality Heatmap", "value": "heatmap"},
-            {"label": "Trends Over Time", "value": "trends"},
-            {"label": "Comparative Analysis", "value": "comparative"},
-            {"label": "Study Rankings", "value": "rankings_viz"},
-            {"label": "Performance Gaps", "value": "gaps_viz"}
-        ],
-        value="trends",
-        clearable=False,
-        style={"marginBottom": "15px"}
-    ),
+    # Grouping & Labels
+    html.Div([
+        html.Div([
+            html.Label("Label Mode:", className="sidebar-label"),
+            dcc.Dropdown(
+                id="benchmark-label-mode",
+                value="authors_year",
+                clearable=False,
+                options=[
+                  {"label": "Authors (Year)", "value": "authors_year"},
+                  {"label": "First Author (Year)", "value": "first_author_year"},
+                  {"label": "Study ID", "value": "study_id"},
+                  {"label": "Abbrev Title (Year)", "value": "title_abbrev_year"},
+                  {"label": "Dataset · Model", "value": "dataset_model"},
+                ]
+            )
+        ], id="section-label-mode"),
+        html.Div([
+            html.Label("Heatmap X axis:", className="sidebar-label", style={"marginTop": "10px"}),
+            dcc.Dropdown(
+                id="benchmark-heatmap-xdim",
+                value="Dataset",
+                clearable=False,
+                options=[
+                    {"label": "ML Category", "value": "ML Algorithm Category"},
+                    {"label": "Dataset", "value": "Dataset"},
+                    {"label": "Model", "value": "Model"},
+                    {"label": "Year", "value": "Year"}
+                ]
+            )
+        ], id="section-heatmap-xdim")
+    ], className="sidebar-group"),
 
-    # Metric Selection for Trends
-    html.Label("Quality Metric (for trends):", className="sidebar-label"),
-    dcc.Dropdown(
-        id="benchmark-metric-filter",
-        options=[
-            {"label": "All Metrics", "value": "all"},
-            {"label": "Accuracy", "value": "Accuracy"},
-            {"label": "Precision", "value": "Precision"},
-            {"label": "Recall", "value": "Recall"},
-            {"label": "F1 Score", "value": "F1 Score"},
-            {"label": "Specificity", "value": "Specificity"},
-            {"label": "UAR", "value": "UAR"}
-        ],
-        value="all",
-        clearable=False,
-        style={"marginBottom": "15px"}
-    ),
+    # Sorting & Limits
+    html.Div([
+        html.Label("Sorting & Top-K:", className="sidebar-label"),
+        dcc.RadioItems(
+            id="benchmark-sort-order",
+            value="desc",
+            options=[{"label":"Highest first","value":"desc"},{"label":"Lowest first","value":"asc"}],
+            inline=True,
+            style={"marginBottom": "6px"}
+        ),
+        dcc.Slider(
+            id="benchmark-topk",
+            min=5,
+            max=50,
+            step=1,
+            value=20,
+            marks=None,
+            tooltip={"placement":"bottom","always_visible":False}
+        ),
+    ], className="sidebar-group", id="section-sorting"),
+
+    # Display
+    html.Div([
+        html.Label("Display:", className="sidebar-label"),
+        dcc.Checklist(
+            id="benchmark-horizontal",
+            value=["on"], options=[{"label":"Horizontal bars","value":"on"}], inline=True,
+            style={"marginBottom": "4px"}
+        ),
+        dcc.Checklist(
+            id="benchmark-errorbars",
+            value=["on"], options=[{"label":"Show std/iqr error bars","value":"on"}], inline=True
+        ),
+    ], className="sidebar-group", id="section-display"),
+
+    # (Trends uses Metric "all" to show multiple series)
 
     html.Hr(),
 
     # Data Filters
     html.H5("Filter Data:", className="sidebar-subtitle"),
 
-    html.Label("Year:", className="sidebar-label"),
-    dcc.Dropdown(
-        id="benchmark-year-filter",
-        options=get_filter_options()['years_options'], # type: ignore
-        value="all",
-        clearable=False,
-        style={"marginBottom": "10px"}
-    ),
+    html.Div([
+        html.Label("Year:", className="sidebar-label"),
+        dcc.Dropdown(
+            id="benchmark-year-filter",
+            options=get_filter_options()['years_options'], # type: ignore
+            value="all",
+            clearable=False
+        ),
+    ], className="sidebar-group"),
 
-    html.Label("ML Category:", className="sidebar-label"),
-    dcc.Dropdown(
-        id="benchmark-ml-filter",
-        options=get_filter_options()['ml_category_options'], # type: ignore
-        value="all",
-        clearable=False,
-        style={"marginBottom": "10px"}
-    ),
+    html.Div([
+        html.Label("ML Category:", className="sidebar-label"),
+        dcc.Dropdown(
+            id="benchmark-ml-filter",
+            options=get_filter_options()['ml_category_options'], # type: ignore
+            value="all",
+            clearable=False
+        ),
+    ], className="sidebar-group"),
 
-    html.Label("Taxa Order:", className="sidebar-label"),
-    dcc.Dropdown(
-        id="benchmark-taxa-filter",
-        options=get_filter_options()['taxa_options'], # type: ignore
-        value="all",
-        clearable=False,
-        style={"marginBottom": "15px"}
-    ),
+    html.Div([
+        html.Label("Taxa Order:", className="sidebar-label"),
+        dcc.Dropdown(
+            id="benchmark-taxa-filter",
+            options=get_filter_options()['taxa_options'], # type: ignore
+            value="all",
+            clearable=False
+        ),
+    ], className="sidebar-group"),
 
     # Study Selection for Radar Chart
-    html.Label("Select Studies (for Radar Chart):", className="sidebar-label"),
-    dcc.Dropdown(
-        id="benchmark-study-selection",
-        options=[],  # Will be populated by callback
-        value=[],
-        multi=True,
-        clearable=True,
-        placeholder="Select studies to compare...",
-        style={"marginBottom": "15px"}
-    ),
+    html.Div([
+        html.Label("Select Studies (for Radar Chart):", className="sidebar-label"),
+        dcc.Dropdown(
+            id="benchmark-study-selection",
+            options=[],  # Will be populated by callback
+            value=[],
+            multi=True,
+            clearable=True,
+            placeholder="Select studies to compare..."
+        ),
+    ], className="sidebar-group", id="section-radar"),
 
     html.Hr(),
+
+    # (Export controls moved next to the graph to avoid duplicate IDs)
 
     # Quality Metrics Information
     html.Div([
@@ -176,10 +241,19 @@ benchmark_content = html.Div([
         id="loading-benchmark",
         type="circle",
         children=[
-            # Chart Area
-            html.Div(id="benchmark-chart-loading", style={"marginBottom": "20px"}),
-            # Table/Information Area
-            html.Div(id="benchmark-table-loading")
+            dcc.Graph(
+                id="benchmark-figure",
+                style={"height": "640px"},
+                config={"displayModeBar": True}
+            ),
+            html.Div([
+                html.Button("Download PNG", id="btn-benchmark-png", className="linklike"),
+                html.Button("Download CSV", id="btn-benchmark-csv", className="linklike", style={"marginLeft": "8px"}),
+                dcc.Store(id="benchmark-export-store"),
+                dcc.Download(id="download-benchmark-csv"),
+                html.Div(id="benchmark-png-dummy", style={"display": "none"}),
+            ], style={"margin": "6px 0 10px"}),
+            html.Div(id="benchmark-table-area")
         ]
     )
 ])

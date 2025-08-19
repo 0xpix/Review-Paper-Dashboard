@@ -1,4 +1,4 @@
-from dash import Input, Output, html, dash_table
+from dash import Input, Output, State, html, dcc, dash_table
 import plotly.graph_objects as go
 import plotly.express as px
 import pandas as pd
@@ -7,9 +7,60 @@ from src.app.app import app
 from src.app.components.data.data_processing import get_data_processor, get_processed_data, get_filter_options
 import warnings
 warnings.filterwarnings('ignore')
+@app.callback(
+    Output("section-metric", "style"),
+    Output("section-agg", "style"),
+    Output("section-label-mode", "style"),
+    Output("section-heatmap-xdim", "style"),
+    Output("section-sorting", "style"),
+    Output("section-display", "style"),
+    Output("section-radar", "style"),
+    Input("benchmark-viz-type", "value")
+)
+def toggle_benchmark_sections(viz):
+    hide = {"display": "none"}
+    show = {}
+
+    metric_style = hide
+    agg_style = hide
+    label_style = hide
+    heatmap_style = hide
+    sorting_style = hide
+    display_style = hide
+    radar_style = hide
+
+    if viz == "trends":
+        metric_style = show
+    elif viz == "heatmap":
+        metric_style = show
+        agg_style = show
+        label_style = show
+        heatmap_style = show
+    elif viz == "rankings_viz":
+        # Rankings driven by selected metric; show agg/sorting/display and label mode
+        metric_style = show
+        agg_style = show
+        sorting_style = show
+        display_style = show
+        label_style = show
+    elif viz == "comparative":
+        metric_style = show
+    elif viz == "radar":
+        radar_style = show
+    elif viz == "gaps_viz":
+        pass
+
+    return metric_style, agg_style, label_style, heatmap_style, sorting_style, display_style, radar_style
+
 
 # Quality metrics columns
 QUALITY_METRICS = ['Accuracy', 'Precision', 'Recall', 'F1 Score', 'Specificity', 'UAR']
+
+def ensure_cols(df: pd.DataFrame, cols: list[str]) -> pd.DataFrame:
+    for c in cols:
+        if c not in df.columns:
+            df[c] = ""
+    return df
 
 def prepare_quality_data():
     """Prepare data with quality metrics for analysis"""
@@ -28,6 +79,75 @@ def prepare_quality_data():
         quality_data['Overall_Quality'] = np.nan
 
     return quality_data
+
+
+# -----------------------
+# Label helpers (short, readable)
+# -----------------------
+def _first_author(authors: str) -> str:
+    if not isinstance(authors, str) or not authors.strip():
+        return "Unknown"
+    first = authors.split(";")[0].split(",")[0].strip()
+    return first if first else "Unknown"
+
+
+def make_label(row, mode: str):
+    title = (row.get("Title") or "").strip()
+    year_raw = row.get("Year")
+    year = int(year_raw) if str(year_raw).isdigit() else ""
+    authors = (row.get("Authors") or "").strip()
+    study_id = row.get("id", "")
+    dataset = (row.get("Dataset") or "").strip()
+    model = (row.get("Model") or "").strip()
+
+    if mode == "authors_year":
+        return f"{authors} ({year})" if authors else f"Study {study_id} ({year})"
+    if mode == "first_author_year":
+        return f"{_first_author(authors)} et al. ({year})"
+    if mode == "study_id":
+        return f"Study {study_id}"
+    if mode == "title_abbrev_year":
+        abbr = (title[:40] + "…") if len(title) > 40 else title
+        return f"{abbr} ({year})" if year else abbr
+    if mode == "dataset_model":
+        return f"{dataset} · {model}".strip(" ·")
+    return f"Study {study_id}"
+
+
+# -----------------------
+# Aggregation helper
+# -----------------------
+def aggregate_benchmark(df, group_field: str, metric: str, agg: str):
+    # Map UI field to column key
+    mapping = {"Study": "id", "Dataset": "Dataset", "Model": "Model"}
+    g = mapping.get(group_field, "id")
+    if metric not in df.columns:
+        # create empty structure
+        out = pd.DataFrame(columns=[g, "value", "err", "Title", "Authors", "Year", "Dataset", "Model", "id"]).reset_index(drop=True)
+        return out
+
+    # ensure numeric and drop nans for this metric
+    series = pd.to_numeric(df[metric], errors='coerce')
+    df = df.assign(**{metric: series})
+    df_nonan = df.dropna(subset=[metric])
+    if df_nonan.empty:
+        out = pd.DataFrame(columns=[g, "value", "err", "Title", "Authors", "Year", "Dataset", "Model", "id"]).reset_index(drop=True)
+        return out
+
+    grouped = df_nonan.groupby(g)[metric]
+    if agg == "median":
+        values = grouped.median()
+        spread = df_nonan.groupby(g)[metric].apply(lambda s: (s.quantile(0.75) - s.quantile(0.25)) / 2)
+    else:
+        values = grouped.mean()
+        spread = grouped.std()
+
+    out = values.rename("value").to_frame()
+    out["err"] = spread.fillna(0)
+    meta_cols = [c for c in ["Title", "Authors", "Year", "Dataset", "Model", "id"] if c in df_nonan.columns]
+    # attach first occurrence meta
+    out = out.join(df_nonan.groupby(g)[meta_cols].first(), how="left")
+    return out.reset_index(names=[g])
 
 @app.callback(
     Output("benchmark-study-selection", "options"),
@@ -76,115 +196,223 @@ def update_study_options(year_filter, ml_filter, taxa_filter):
         print(f"Error updating study options: {e}")
         return []
 
+# Removed dynamic chart insertion; the static graph is updated by render_benchmark_chart
+
+
+# -----------------------
+# Main benchmark figure (aggregated rankings) and export store
+# -----------------------
 @app.callback(
-    Output("benchmark-chart-loading", "children"),
-    [
-        Input("benchmark-viz-type", "value"),
-        Input("benchmark-metric-filter", "value"),
-        Input("benchmark-year-filter", "value"),
-        Input("benchmark-ml-filter", "value"),
-        Input("benchmark-taxa-filter", "value"),
-        Input("benchmark-study-selection", "value")
-    ]
+    Output("benchmark-figure", "figure"),
+    Output("benchmark-export-store", "data"),
+    Output("benchmark-table-area", "children"),
+    Input("benchmark-viz-type", "value"),
+    Input("benchmark-metric", "value"),
+    Input("benchmark-agg", "value"),
+    Input("benchmark-label-mode", "value"),
+    Input("benchmark-sort-order", "value"),
+    Input("benchmark-topk", "value"),
+    Input("benchmark-horizontal", "value"),
+    Input("benchmark-errorbars", "value"),
+    Input("benchmark-year-filter", "value"),
+    Input("benchmark-ml-filter", "value"),
+    Input("benchmark-taxa-filter", "value"),
+    Input("benchmark-study-selection", "value"),
+    Input("benchmark-heatmap-xdim", "value"),
+    prevent_initial_call=False
 )
-def update_benchmark_chart(viz_type, metric_filter, year_filter, ml_filter, taxa_filter, selected_studies):
-    """Update benchmark chart based on selected visualization type"""
+def render_benchmark_chart(viz_type, metric, agg, label_mode, order, topk, horiz, errbars,
+                           year_filter, ml_filter, taxa_filter, selected_studies, heatmap_xdim):
     try:
-        quality_data = prepare_quality_data()
+        df = prepare_quality_data()
+        df = ensure_cols(df, ["Title", "Authors", "Year", "Dataset", "Model", "id"])  # guard columns
 
         # Apply filters
-        filtered_data = quality_data.copy()
-
+        df_f = df.copy()
         if year_filter != "all":
-            filtered_data = filtered_data[filtered_data["Year"] == year_filter]
+            df_f = df_f[df_f["Year"] == year_filter]
         if ml_filter != "all":
-            filtered_data = filtered_data[filtered_data["ML Algorithm Category"] == ml_filter]
+            df_f = df_f[df_f["ML Algorithm Category"] == ml_filter]
         if taxa_filter != "all":
-            filtered_data = filtered_data[filtered_data["Taxa Order List"] == taxa_filter]
+            df_f = df_f[df_f["Taxa Order List"] == taxa_filter]
 
-        # Remove rows without any quality data
-        quality_cols = [col for col in QUALITY_METRICS if col in filtered_data.columns]
-        if quality_cols:
-            has_quality_data = filtered_data[quality_cols].notna().any(axis=1)
-            filtered_data = filtered_data[has_quality_data]
+        export_df = pd.DataFrame()
 
+        # For charts that require a single metric, pick a safe metric if "all" or invalid was chosen
+        def pick_metric(default_order: list[str]) -> str | None:
+            for m in default_order:
+                if m in df_f.columns:
+                    return m
+            return None
 
-        if filtered_data.empty:
-            fig = create_no_data_figure("No data available with the selected filters")
+        if viz_type == "heatmap":
+            # enforce single metric for heatmap
+            use_metric = metric if metric in QUALITY_METRICS else pick_metric(QUALITY_METRICS)
+            if not use_metric:
+                empty_fig = create_no_data_figure("No quality metrics available for heatmap")
+                return empty_fig, {"columns": [], "data": []}, None
+            fig, export_df = build_heatmap(df_f, label_mode, heatmap_xdim, use_metric, agg)
+            payload = {"columns": list(export_df.columns), "data": export_df.to_dict("records")}
+            return fig, payload, None
         elif viz_type == "radar":
-            fig = create_radar_chart(filtered_data, selected_studies)
-        elif viz_type == "heatmap":
-            fig = create_quality_heatmap(filtered_data)
+            fig = create_radar_chart(df_f, selected_studies)
+            if selected_studies:
+                export_df = df_f[df_f['id'].isin(selected_studies)][['id', 'Title'] + QUALITY_METRICS]
+            payload = {"columns": list(export_df.columns), "data": export_df.to_dict("records")}
+            return fig, payload, None
         elif viz_type == "trends":
-            fig = create_trends_chart(filtered_data, metric_filter)
+            # trends: allow "all" to show multiple lines; otherwise single metric
+            chosen = metric if metric in QUALITY_METRICS else "all"
+            fig = create_trends_chart(df_f, chosen)
+            if chosen == "all":
+                export_df = df_f.groupby('Year')[QUALITY_METRICS].mean().reset_index()
+            else:
+                export_df = df_f.groupby('Year')[[chosen]].mean().reset_index()
+            payload = {"columns": list(export_df.columns), "data": export_df.to_dict("records")}
+            return fig, payload, None
         elif viz_type == "comparative":
-            fig = create_comparative_chart(filtered_data, metric_filter)
+            # comparative: if metric is "all", use Overall_Quality; else use selected metric
+            m = 'Overall_Quality' if metric not in QUALITY_METRICS else metric
+            fig = create_comparative_chart(df_f, m)
+            if m in df_f.columns:
+                export_df = df_f[['ML Algorithm Category', m]].dropna()
+            payload = {"columns": list(export_df.columns) if not export_df.empty else ['ML Algorithm Category', m] if m in df_f.columns else [],
+                       "data": export_df.to_dict("records")}
+            return fig, payload, None
         elif viz_type == "rankings_viz":
-            fig = create_rankings_chart(filtered_data)
+            fig = create_rankings_chart(df_f, label_mode)
+            # Build export from the same aggregated-by-study data used in the chart
+            ranked = ensure_cols(df_f.copy(), ["Title", "Authors", "Year", "Dataset", "Model", "id"])\
+                .dropna(subset=['Overall_Quality'])
+            if ranked.empty:
+                return fig, {"columns": [], "data": []}, None
+            grouped = ranked.groupby('id', as_index=False).agg({
+                'Overall_Quality': 'mean',
+                'Title': 'first',
+                'Authors': 'first',
+                'Year': 'first',
+                'Dataset': 'first',
+                'Model': 'first'
+            })
+            grouped = grouped.sort_values('Overall_Quality', ascending=False).head(15)
+            grouped["label"] = grouped.apply(lambda r: make_label(r, label_mode), axis=1)
+            export_df = grouped[['label', 'id', 'Title', 'Overall_Quality']]
+            payload = {"columns": list(export_df.columns), "data": export_df.to_dict("records")}
+            return fig, payload, None
         elif viz_type == "gaps_viz":
-            fig = create_gaps_chart(filtered_data)
+            fig = create_gaps_chart(df_f)
+            gaps = []
+            total = len(df_f)
+            for m in QUALITY_METRICS:
+                if m in df_f.columns:
+                    avail = df_f[m].notna().sum()
+                    miss = df_f[m].isna().sum()
+                    avg = df_f[m].mean() if avail > 0 else np.nan
+                    gaps.append({
+                        'Metric': m,
+                        'Available_Studies': avail,
+                        'Missing_Studies': miss,
+                        'Coverage_Percentage': round((avail/total)*100, 1) if total else 0,
+                        'Average_Score': round(avg, 3) if pd.notna(avg) else 'N/A'
+                    })
+            export_df = pd.DataFrame(gaps)
+            payload = {"columns": list(export_df.columns), "data": export_df.to_dict("records")}
+            return fig, payload, None
+
+        # Default bar/rankings figure requires a single metric
+        use_metric = metric if metric in QUALITY_METRICS else pick_metric(QUALITY_METRICS)
+        if not use_metric:
+            empty_fig = create_no_data_figure("No quality metrics available")
+            return empty_fig, {"columns": [], "data": []}, None
+        # Default group-by is Study (id)
+        data = aggregate_benchmark(df_f, "Study", use_metric, agg)
+        if not data.empty:
+            data["label"] = data.apply(lambda r: make_label(r, label_mode), axis=1)
         else:
-            fig = create_no_data_figure("Please select a visualization type")
-        from dash import dcc
-        return dcc.Loading(
-            id="benchmark-chart-loading-inner",
-            type="circle",
-            children=[dcc.Graph(figure=fig, id="benchmark-chart")]
+            data["label"] = []
+
+        # sort and top-k
+        ascending = (order == "asc")
+        data = data.sort_values("value", ascending=ascending)
+        if topk is not None:
+            try:
+                k = int(topk)
+            except Exception:
+                k = 20
+            data = data.head(k)
+
+        fig = go.Figure()
+        show_err = ("on" in (errbars or [])) and ("err" in data.columns)
+        error_kw = dict(type="data", array=data["err"]) if show_err else None
+
+        if "on" in (horiz or []):
+            fig.add_trace(go.Bar(x=data["value"], y=data["label"], orientation="h", error_x=error_kw))
+            hovertemplate = (
+                "<b>%{customdata[0]}</b><br>" +
+                f"{use_metric}: %{{x:.3f}}<br>" +
+                "Authors: %{customdata[1]}<br>" +
+                "Year: %{customdata[2]}<br>" +
+                "Dataset: %{customdata[3]}<br>" +
+                "Model: %{customdata[4]}<extra></extra>"
+            )
+            fig.update_layout(yaxis=dict(automargin=True))
+        else:
+            fig.add_trace(go.Bar(x=data["label"], y=data["value"], error_y=error_kw))
+            hovertemplate = (
+                "<b>%{customdata[0]}</b><br>" +
+                f"{use_metric}: %{{y:.3f}}<br>" +
+                "Authors: %{customdata[1]}<br>" +
+                "Year: %{customdata[2]}<br>" +
+                "Dataset: %{customdata[3]}<br>" +
+                "Model: %{customdata[4]}<extra></extra>"
+            )
+            fig.update_xaxes(tickangle=45, automargin=True)
+
+        # hovers
+        custom_cols = ["Title", "Authors", "Year", "Dataset", "Model"]
+        for c in custom_cols:
+            if c not in data.columns:
+                data[c] = ""
+        fig.update_traces(hovertemplate=hovertemplate, customdata=data[custom_cols].values)
+
+        fig.update_layout(
+            title=f"{use_metric} — {agg.title()} by Study",
+            paper_bgcolor="white",
+            plot_bgcolor="white",
+            margin=dict(l=140, r=40, t=60, b=60)
         )
+        fig.update_yaxes(automargin=True)
 
+        export_payload = {"columns": list(data.columns), "data": data.to_dict("records")}
+
+        if data.empty:
+            empty_fig = create_no_data_figure("No data available for the selected settings")
+            return empty_fig, export_payload, None
+
+        # Optional summary removed for simplicity; can be reintroduced as needed
+        return fig, export_payload, None
     except Exception as e:
-        print(f"Error in benchmark chart: {e}")
-        return create_no_data_figure(f"Error: {str(e)}")
+        fig = create_no_data_figure(f"Error: {e}")
+        return fig, {"columns": [], "data": []}, None
 
+
+# -----------------------
+# CSV export callback
+# -----------------------
 @app.callback(
-    Output("benchmark-table-loading", "children"),
-    [
-        Input("benchmark-analysis-type", "value"),
-        Input("benchmark-year-filter", "value"),
-        Input("benchmark-ml-filter", "value"),
-        Input("benchmark-taxa-filter", "value")
-    ]
+    Output("download-benchmark-csv", "data"),
+    Input("btn-benchmark-csv", "n_clicks"),
+    State("benchmark-export-store", "data"),
+    prevent_initial_call=True
 )
-def update_benchmark_table(analysis_type, year_filter, ml_filter, taxa_filter):
-    """Update benchmark table based on analysis type"""
-    try:
-        quality_data = prepare_quality_data()
+def download_benchmark_csv(n, payload):
+    import pandas as pd
+    if not payload or not payload.get("columns"):
+        return {"content": "No data", "filename": "benchmark.csv", "type": "text/csv"}
+    df = pd.DataFrame(payload["data"], columns=payload["columns"])
+    return {"content": df.to_csv(index=False), "filename": "benchmark.csv", "type": "text/csv"}
 
-        # Apply filters
-        filtered_data = quality_data.copy()
-
-        if year_filter != "all":
-            filtered_data = filtered_data[filtered_data["Year"] == year_filter]
-        if ml_filter != "all":
-            filtered_data = filtered_data[filtered_data["ML Algorithm Category"] == ml_filter]
-        if taxa_filter != "all":
-            filtered_data = filtered_data[filtered_data["Taxa Order List"] == taxa_filter]
-
-        # Remove rows without any quality data
-        quality_cols = [col for col in QUALITY_METRICS if col in filtered_data.columns]
-        if quality_cols:
-            has_quality_data = filtered_data[quality_cols].notna().any(axis=1)
-            filtered_data = filtered_data[has_quality_data]
-
-
-        if filtered_data.empty:
-            table = html.Div("No data available", className="no-data-message")
-        elif analysis_type == "rankings":
-            table = create_rankings_table(filtered_data)
-        elif analysis_type == "gaps":
-            table = create_gaps_table(filtered_data)
-        else:
-            table = create_summary_table(filtered_data)
-        from dash import dcc
-        return dcc.Loading(
-            id="benchmark-table-loading-inner",
-            type="circle",
-            children=[table]
-        )
-
-    except Exception as e:
-        print(f"Error in benchmark table: {e}")
-        return html.Div(f"Error: {str(e)}", className="error-message")
+## Obsolete dynamic table callback removed; table content is provided by main render_benchmark_chart
 
 def create_no_data_figure(message):
     """Create a figure with no data message"""
@@ -259,48 +487,69 @@ def create_radar_chart(data, selected_studies):
 
     return fig
 
-def create_quality_heatmap(data):
-    """Create heatmap of quality scores across studies"""
-    # Prepare data for heatmap
-    heatmap_data = data[['id', 'Title'] + QUALITY_METRICS].copy()
-    heatmap_data = heatmap_data.dropna(subset=QUALITY_METRICS, how='all')
-
-    if heatmap_data.empty:
-        return create_no_data_figure("No quality data available for heatmap")
-
-    # Limit to top 20 studies for readability
-    heatmap_data = heatmap_data.head(20)
-
-    # Create study labels
-    study_labels = []
-    for _, row in heatmap_data.iterrows():
-        title = str(row.get('Title', 'Unknown'))
-        if len(title) > 40:
-            title = title[:40] + "..."
-        study_labels.append(f"Study {row.get('id', 'N/A')}: {title}")
-
-    # Prepare matrix
-    matrix = heatmap_data[QUALITY_METRICS].values
-
+def build_heatmap(df: pd.DataFrame, label_mode: str, xdim: str | None, metric: str, agg: str):
+    """Build a heatmap figure.
+    Rows: label (from label_mode)
+    Cols: safe x dimension (ML Algorithm Category, Dataset, Model, or Year)
+    Values: selected metric aggregated per (label, xdim)
+    Returns: (figure, export_dataframe)
+    """
+    # Determine xdim fallback chain
+    candidates = [xdim] if xdim else []
+    for c in ["ML Algorithm Category", "Dataset", "Model", "Year"]:
+        if c not in candidates:
+            candidates.append(c)
+    # Ensure required columns exist
+    df = ensure_cols(df.copy(), ["Title", "Authors", "Year", "Dataset", "Model", "ML Algorithm Category", "id"])
+    # Coerce metric
+    if metric not in df.columns:
+        return create_no_data_figure("Selected metric not available"), pd.DataFrame(columns=["label", "column", "value"])
+    df[metric] = pd.to_numeric(df[metric], errors="coerce")
+    df = df.dropna(subset=[metric])
+    if df.empty:
+        return create_no_data_figure("No data available for heatmap"), pd.DataFrame(columns=["label", "column", "value"])
+    # build labels
+    df["label"] = df.apply(lambda r: make_label(r, label_mode), axis=1)
+    # pick a valid xdim
+    xcol = None
+    for col in candidates:
+        if col in df.columns and df[col].notna().any():
+            xcol = col
+            break
+    if xcol is None:
+        return create_no_data_figure("No valid X dimension for heatmap"), pd.DataFrame(columns=["label", "column", "value"])
+    # aggregate per (label, xcol)
+    grp = df.groupby(["label", xcol])[metric]
+    if agg == "median":
+        vals = grp.median()
+    else:
+        vals = grp.mean()
+    wide = vals.unstack()  # defaults to NaN for missing
+    # limit rows and sort for stability
+    wide = wide.sort_index().head(40)
+    # export long form
+    export_df = wide.reset_index().rename_axis(None, axis=1)
+    # Build figure
     fig = go.Figure(data=go.Heatmap(
-        z=matrix,
-        x=QUALITY_METRICS,
-        y=study_labels,
-        colorscale='Viridis',
-        showscale=True,
+        z=wide.values,
+        x=[str(c) for c in wide.columns],
+        y=wide.index.tolist(),
+        colorscale="Viridis",
         zmin=0,
-        zmax=1
+        zmax=1,
+        hovertemplate='Label: %{y}<br>' + f'{xcol}: %{{x}}<br>{metric}: %{{z:.3f}}<extra></extra>'
     ))
-
     fig.update_layout(
-        title="Quality Scores Heatmap",
-        xaxis_title="Quality Metrics",
-        yaxis_title="Studies",
+        title=f"{metric} — {agg.title()} heatmap by {xcol}",
+        xaxis_title=str(xcol),
+        yaxis_title="",
         height=600,
-        margin=dict(l=300, r=40, t=60, b=60)
+        margin=dict(l=220, r=40, t=60, b=60),
+        plot_bgcolor="white",
+        paper_bgcolor="white"
     )
-
-    return fig
+    fig.update_yaxes(automargin=True)
+    return fig, export_df
 
 def create_trends_chart(data, metric_filter):
     """Create trends over time chart"""
@@ -384,37 +633,40 @@ def create_comparative_chart(data, metric_filter):
 
     return fig
 
-def create_rankings_chart(data):
-    """Create rankings visualization"""
-    # Sort by overall quality
-    ranked_data = data.dropna(subset=['Overall_Quality']).sort_values('Overall_Quality', ascending=False).head(15)
-
-    if ranked_data.empty:
+def create_rankings_chart(data, label_mode: str):
+    """Create rankings visualization aggregated by study (id)."""
+    df = ensure_cols(data.copy(), ["Title","Authors","Year","Dataset","Model","id"])\
+        .dropna(subset=['Overall_Quality'])
+    if df.empty:
         return create_no_data_figure("No studies with overall quality scores")
 
-    # Create study labels
-    study_labels = []
-    for _, row in ranked_data.iterrows():
-        title = str(row.get('Title', 'Unknown'))
-        if len(title) > 30:
-            title = title[:30] + "..."
-        study_labels.append(f"Study {row.get('id', 'N/A')}")
+    grouped = df.groupby('id', as_index=False).agg({
+        'Overall_Quality': 'mean',
+        'Title': 'first',
+        'Authors': 'first',
+        'Year': 'first',
+        'Dataset': 'first',
+        'Model': 'first'
+    })
+    grouped = grouped.sort_values('Overall_Quality', ascending=False).head(15)
+
+    # Labels from aggregated meta
+    study_labels = [make_label(row, label_mode) for _, row in grouped.iterrows()]
 
     fig = go.Figure()
-
     fig.add_trace(go.Bar(
-        x=ranked_data['Overall_Quality'],
+        x=grouped['Overall_Quality'],
         y=study_labels,
         orientation='h',
         marker_color='lightblue',
-        text=ranked_data['Overall_Quality'].round(3),
+        text=grouped['Overall_Quality'].round(3),
         textposition='auto'
     ))
 
     fig.update_layout(
         title="Top 15 Studies by Overall Quality Score",
         xaxis_title="Overall Quality Score",
-        yaxis_title="Studies",
+        yaxis_title="",
         height=600,
         margin=dict(l=150, r=40, t=60, b=60),
         plot_bgcolor='white',
@@ -582,3 +834,20 @@ def create_summary_table(data):
             style_header={'backgroundColor': 'lightcyan', 'fontWeight': 'bold'},
         )
     ])
+
+# Client-side callback to download PNG for benchmark figure
+app.clientside_callback(
+        """
+        function(n){
+            if(!n){ return window.dash_clientside.no_update; }
+            const g = document.getElementById('benchmark-figure');
+            if(!g){ return window.dash_clientside.no_update; }
+            const plot = g.querySelector('.js-plotly-plot') || g;
+            if(!plot || !plot._fullLayout){ return window.dash_clientside.no_update; }
+            try { Plotly.downloadImage(plot, {format: 'png', filename: 'benchmark'}); } catch(e) {}
+            return false;
+        }
+        """,
+        Output('benchmark-png-dummy','children'),
+        Input('btn-benchmark-png','n_clicks')
+)
