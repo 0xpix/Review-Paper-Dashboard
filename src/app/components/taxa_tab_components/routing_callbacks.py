@@ -1,9 +1,10 @@
 import pandas as pd
-from dash import Input, Output
+from dash import Input, Output, State
 from src.app.components.taxa_tab_components.layout import taxa_selection_page
 from src.app.components.taxa_tab_components.analytics_components import filter_data_by_taxon
 from src.app.components.taxa_tab_components.visualization_components import *
 from src.app.components.taxa_tab_components.benchmark_components import *
+from src.app.components.taxa_tab_components.species_enrichment import build_species_table_rows, STATUS_COLOR, lookup_common_name, enrich_taxa_dataframe
 from src.app.components.data.data_processing import get_processed_data, get_filter_options
 
 def register_callbacks(app):
@@ -55,13 +56,76 @@ def register_callbacks(app):
                     top_countries_table = html.Table([
                         html.Tr([html.Td("No data", colSpan=2)])
                     ], className="top-countries-table")
-                # Species List
-                species_list = None
+                # Enrich dataframe (common_name, pathogens, provenance/cache) without touching other tabs
+                try:
+                    analytics_df = enrich_taxa_dataframe(analytics_df, taxon_name)
+                except Exception:
+                    pass
+                # Species Enriched Table
+                species_table = None
                 if not analytics_df.empty and "Species" in analytics_df.columns:
-                    species = analytics_df["Species"].dropna().unique()
-                    if len(species) > 0:
-                        from dash import html
-                        species_list = html.Ul([html.Li(s) for s in species], className="species-list")
+                    from dash import html
+                    from dash import dcc
+                    from dash import dash_table
+                    table_rows = build_species_table_rows(analytics_df, taxon_name)
+                    if len(table_rows) > 0:
+                        # Build dropdown filter options
+                        roles = sorted({r for r in (row.get("Ecological Role", "") for row in table_rows) if r})
+                        statuses = sorted({s for s in (row.get("Conservation Status", "") for row in table_rows) if s})
+                        status_style_conditions = []
+                        for status in statuses:
+                            color = STATUS_COLOR.get(status, "#374151")
+                            status_style_conditions.append({
+                                "if": {"filter_query": f"{{Conservation Status}} = '{status}'", "column_id": "Conservation Status"},
+                                "color": color,
+                                "fontWeight": "600"
+                            })
+                        species_table = html.Div([
+                            dcc.Store(id="species-table-source", data=table_rows),
+                            html.Div([
+                                html.Div([
+                                    html.Label("Filter by Ecological Role"),
+                                    dcc.Dropdown(
+                                        id="role-filter",
+                                        options=[{"label": "All Roles", "value": "all"}] + [{"label": r, "value": r} for r in roles],  # type: ignore[arg-type]
+                                        value="all",
+                                        clearable=False,
+                                        style={"minWidth": "240px"}
+                                    )
+                                ], className="filter-item"),
+                                html.Div([
+                                    html.Label("Filter by Conservation Status"),
+                                    dcc.Dropdown(
+                                        id="status-filter",
+                                        options=[{"label": "All Status", "value": "all"}] + [{"label": s, "value": s} for s in statuses],  # type: ignore[arg-type]
+                                        value="all",
+                                        clearable=False,
+                                        style={"minWidth": "240px"}
+                                    )
+                                ], className="filter-item"),
+                            ], className="filters-row", style={"display": "flex", "gap": "12px", "flexWrap": "wrap", "marginBottom": "12px"}),
+                dash_table.DataTable(
+                                id="species-table",
+                                columns=[
+                                    {"name": "Scientific Name", "id": "Scientific Name"},
+                                    {"name": "Common Name", "id": "Common Name"},
+                                    {"name": "Order (Latin + Common)", "id": "Order (Latin + Common)"},
+                                    {"name": "Ecological Role", "id": "Ecological Role"},
+                                    {"name": "Conservation Status", "id": "Conservation Status"},
+                    {"name": "Known Human Pathogens", "id": "Known Human Pathogens"},
+                    {"name": "Provenance", "id": "Provenance", "presentation": "markdown"},
+                                ],
+                                data=table_rows,  # type: ignore[arg-type]
+                                sort_action="native",
+                                filter_action="native",
+                                page_size=10,
+                                style_table={"overflowX": "auto"},
+                                style_cell={"padding": "10px", "whiteSpace": "normal", "height": "auto"},
+                                style_header={"backgroundColor": "#f3f4f6", "fontWeight": "700"},
+                                style_data_conditional=status_style_conditions,
+                            )
+            , html.Small("Pathogen list is non-exhaustive; indicative only.", className="muted", style={"display": "block", "marginTop": "8px", "color": "#6b7280"})
+            ], className="species-table-block")
                 # Year Range Highlight
                 year_range = None
                 if not analytics_df.empty and "Year" in analytics_df.columns:
@@ -84,7 +148,10 @@ def register_callbacks(app):
                     if len(ml_method_counts) > 10:
                         top_methods = ml_method_counts.iloc[:10]
                         other_count = ml_method_counts.iloc[10:]["Count"].sum()
-                        ml_method_counts = top_methods.append({"ML Method": "Other", "Count": other_count}, ignore_index=True)
+                        ml_method_counts = pd.concat([
+                            top_methods,
+                            pd.DataFrame([{"ML Method": "Other", "Count": other_count}])
+                        ], ignore_index=True)
                     ml_method_fig = create_ml_method_pie_chart(ml_method_counts)
                 # Year Trend Line Chart
                 year_fig = None
@@ -166,7 +233,7 @@ def register_callbacks(app):
                         ], className="section-block"),
                         html.Div([
                             html.H4("Species in Studies", className="section-title"),
-                            species_list if species_list else html.Div("No species data available.", className="section-placeholder")
+                            species_table if species_table else html.Div("No species data available.", className="section-placeholder")
                         ], className="section-block"),
                         html.Div([
                             html.H4("Analytics", className="section-title"),
@@ -210,3 +277,23 @@ def register_callbacks(app):
         else:
             from src.app.components.main import not_found_page
             return not_found_page()
+
+    # Filter species table using dropdowns
+    @app.callback(
+        Output("species-table", "data"),
+        Input("role-filter", "value"),
+        Input("status-filter", "value"),
+        State("species-table-source", "data"),
+        prevent_initial_call=True,
+    )
+    def filter_species_table(role_value, status_value, all_rows):
+        import re
+        if not all_rows:
+            return []
+        rows = list(all_rows)
+        if role_value and role_value != "all":
+            pattern = re.compile(re.escape(role_value), re.IGNORECASE)
+            rows = [r for r in rows if pattern.search(r.get("Ecological Role", ""))]
+        if status_value and status_value != "all":
+            rows = [r for r in rows if r.get("Conservation Status", "") == status_value]
+        return rows
