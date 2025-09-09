@@ -105,7 +105,8 @@ class DataProcessor:
     def extract_countries(self, region_specific: Optional[str]) -> List[str]:
         """Extract and map countries from a region-specific string."""
         if pd.isna(region_specific):
-            return []
+            # No country info present
+            return ["No country data available"]
         countries = [c.strip() for c in str(region_specific).split(';')]
         mapped = []
         for country in countries:
@@ -120,12 +121,17 @@ class DataProcessor:
                     matches = self.gdf[self.gdf['SOVEREIGNT'].str.contains(country, case=False, na=False)]
                     if len(matches) > 0:
                         mapped.append(matches.iloc[0]['SOVEREIGNT'])
-        return mapped
+        # If nothing could be mapped, return the placeholder to retain the row
+        return mapped if mapped else ["No country data available"]
 
     def add_country_columns(self, df: pd.DataFrame) -> pd.DataFrame:
         """Add mapped country info and explode rows for each country."""
         df = df.copy()
         df['mapped_countries'] = df['Region Specific'].apply(self.extract_countries)
+        # Ensure every row has at least one country placeholder before explode
+        df['mapped_countries'] = df['mapped_countries'].apply(
+            lambda lst: lst if isinstance(lst, list) and len(lst) > 0 else ["No country data available"]
+        )
         df = df.explode('mapped_countries').reset_index(drop=True)
         df['Country'] = df['mapped_countries']
         return df
@@ -135,10 +141,28 @@ class DataProcessor:
         """Run all processing: ML categories, country mapping, taxa order splitting/exploding."""
         df = process_ml_categories(self.data, method='split', standardize=True)
         df = self.add_country_columns(df)
+        # Normalize unspecified/ambiguous species to placeholders
+        ambiguous_tokens = {"multiple", "multiple species", "various", "several", "unspecified", "unknown", "mixed", "spp.", "sp.", "genus"}
+        def _normalize_species(val: Any) -> str:
+            if pd.isna(val):
+                return "Not specified"
+            s = str(val).strip()
+            if not s:
+                return "Not specified"
+            low = s.lower()
+            if any(tok in low for tok in ambiguous_tokens):
+                return "Not specified"
+            return s
+        if 'Species' in df.columns:
+            df['Species'] = df['Species'].apply(_normalize_species)
+        # Ensure a manual Common Name placeholder for unspecified species so UI shows '–'
+        if 'Common Name' not in df.columns:
+            df['Common Name'] = None
+        df.loc[df.get('Species') == 'Not specified', 'Common Name'] = '–'
         # Normalize taxa to order-level scientific names only
         def _normalize_order_tokens(cell: Any) -> Optional[List[str]]:
             if pd.isna(cell):
-                return None
+                return ["Multiple"]
             tokens = [t.strip() for t in str(cell).split(';')]
             # Also split commas in case of mixed separators
             split_tokens = []
@@ -148,6 +172,9 @@ class DataProcessor:
             normalized: List[str] = []
             for tok in split_tokens:
                 key = tok.lower()
+                # Treat ambiguous order tokens as Multiple
+                if key in {"multiple", "various", "several", "unspecified", "unknown", "mixed"}:
+                    return ["Multiple"]
                 # Map via normalization dict; if already a scientific order, keep
                 mapped = self.order_normalization.get(key)
                 if not mapped:
@@ -156,7 +183,8 @@ class DataProcessor:
                 if mapped and mapped not in seen:
                     seen.add(mapped)
                     normalized.append(mapped)
-            return normalized if normalized else None
+            # If nothing mapped, default to Multiple to retain the row consistently
+            return normalized if normalized else ["Multiple"]
 
         df['Taxa Order List'] = df['Taxa Order'].apply(_normalize_order_tokens)
         df = df.explode('Taxa Order List').reset_index(drop=True)
