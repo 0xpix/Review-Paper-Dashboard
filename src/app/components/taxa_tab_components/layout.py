@@ -3,24 +3,24 @@ from src.app.components.data.data_processing import get_filter_options
 
 # --- Taxa image/icon mapping (add your own images to assets/taxa/)
 TAXA_IMAGES = {
-    "Artiodactyls": "/assets/images/Artiodactyls.png",
+    "Artiodactyla": "/assets/images/Artiodactyla.png",
     "Carnivora": "/assets/images/Carnivora.png",
     "Chiroptera": "/assets/images/Chiroptera.png",
     "Primates": "/assets/images/Primates.png",
-    "Proboscideans": "/assets/images/Proboscideans.png",
+    "Proboscidea": "/assets/images/Proboscidea.png",
     "Rodentia": "/assets/images/Rodentia.png",
-    "Treeshrew": "/assets/images/Treeshrew.png",
+    "Scandentia": "/assets/images/Scandentia.png",
 }
 
 # Pastel color mapping for taxa
 TAXA_COLORS = {
-    "Artiodactyls": "#D6B18A",
+    "Artiodactyla": "#D6B18A",
     "Carnivora": "#8E6E6E",
     "Chiroptera": "#6C7A89",
     "Primates": "#A3B18A",
-    "Proboscideans": "#A0C4FF",
+    "Proboscidea": "#A0C4FF",
     "Rodentia": "#CBAACB",
-    "Treeshrew": "#E6B89C"
+    "Scandentia": "#E6B89C"
 }
 
 def taxa_selection_page():
