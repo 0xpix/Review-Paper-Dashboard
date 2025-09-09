@@ -50,8 +50,30 @@ def taxa_selection_page():
                 dcc.Link("← Home", href="/", className="breadcrumb-link"),
                 html.Span("/ Explore by Taxa", className="breadcrumb-current")
             ], className="breadcrumb"),
-            html.H2("Explore by Taxa", className="taxa-title"),
+            html.Div([
+                html.H2("Explore by Taxa", className="taxa-title", style={"margin": "0"}),
+                html.Div([
+                    html.Span("Sort by:", style={"marginRight": "8px", "color": "#6b7280"}),
+                    dcc.Dropdown(
+                        id="taxa-sort",
+                        options=[
+                            {"label": "Alphabetical (A → Z)", "value": "az"},
+                            {"label": "Alphabetical (Z → A)", "value": "za"},
+                            {"label": "Most studied", "value": "most"},
+                            {"label": "Least studied", "value": "least"},
+                        ],
+                        value="az",
+                        clearable=False,
+                        className="taxa-sort-dropdown",
+                        style={"minWidth": "250px"},
+                    ),
+                    # Live region for screen readers to announce sorting changes (role=status implies polite live region)
+                    html.Div(id="taxa-sort-aria", role="status", style={"position": "absolute", "left": "-9999px"}),
+                ], style={"display": "flex", "alignItems": "center", "gap": "8px"})
+            ], style={"display": "flex", "justifyContent": "space-between", "alignItems": "center", "margin": "8px 0 10px"}),
             html.P("Select a taxa order to view studies and analytics.", className="taxa-desc"),
-            html.Div(cards, className="taxa-card-grid")
+            # Persist sort selection in localStorage
+            dcc.Store(id="taxa-sort-store", storage_type="local"),
+            html.Div(cards, id="taxa-card-grid", className="taxa-card-grid")
         ], className="taxa-container")
     ], className="page-bg")
