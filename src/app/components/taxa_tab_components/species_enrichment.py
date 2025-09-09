@@ -1,4 +1,4 @@
-from typing import List, Dict, Optional, Tuple
+from typing import List, Dict, Optional, Tuple, Any
 import pandas as pd
 import json
 import os
@@ -97,9 +97,9 @@ ORDER_PATHOGENS_DEFAULT: Dict[str, str] = {
     "Chiroptera": "Rabies lyssavirus; SARS-related coronaviruses (some species)",
     "Rodentia": "Hantaviruses; Leptospira spp.",
     "Carnivora": "Rabies lyssavirus (some species)",
-    "Artiodactyla": "Brucella spp. (some); HEV zoonotic genotypes (pigs)",
-    "Artiodactyls": "Brucella spp. (some); HEV zoonotic genotypes (pigs)",
-    "Primates": "Herpes B (Macaca); Simian retroviruses (occupational)",
+    "Artiodactyla": "Brucella spp. (some taxa)",
+    "Artiodactyls": "Brucella spp. (some taxa)",
+    "Primates": "Simian retroviruses (occupational, some taxa)",
     "Proboscidea": "—",
 }
 
@@ -291,7 +291,7 @@ def lookup_common_name(scientific_name: Optional[str]) -> str:
     return res.get("common_name", "—")
 
 
-def enrich_common_name(scientific_name: Optional[str]) -> Dict[str, str]:
+def enrich_common_name(scientific_name: Optional[str]) -> Dict[str, Any]:
     """Return enrichment dict with common name provenance and confidence.
     Keys: common_name, common_name_source, enrichment_confidence, enrichment_notes
     """
@@ -470,13 +470,23 @@ def build_species_table_rows(analytics_df: pd.DataFrame, order_value: str) -> Li
     species_values = sorted([s for s in analytics_df["Species"].dropna().unique()])
     rows: List[Dict[str, str]] = []
     for sci in species_values:
+        # Handle unspecified species with placeholders and skip lookups
+        if isinstance(sci, str) and sci.strip().lower() in {"multiple", "not specified"}:
+            rows.append({
+                "Scientific Name": "Not specified",
+                "Common Name": "–",
+                "Order (Latin + Common)": "No specific species reported",
+                "Ecological Role": "",
+                "Conservation Status": "—",
+                "Known Human Pathogens": "—",
+            })
+            continue
         common_info = enrich_common_name(sci)
         common = common_info.get("common_name", "—")
         order_combined = combine_order(order_value)
         role = infer_role(sci, order_value)
         status = infer_status(sci)
         pathogens = infer_pathogens(sci, order_value) or "—"
-        provenance = f"source={common_info.get('common_name_source','fallback')}; conf={common_info.get('enrichment_confidence',0)}; notes={common_info.get('enrichment_notes','')}"
         rows.append({
             "Scientific Name": sci,
             "Common Name": common or "—",
@@ -484,7 +494,6 @@ def build_species_table_rows(analytics_df: pd.DataFrame, order_value: str) -> Li
             "Ecological Role": role,
             "Conservation Status": status,
             "Known Human Pathogens": pathogens,
-            "Provenance": provenance,
         })
     return rows
 
