@@ -1,10 +1,12 @@
+import dash
 from dash import dcc, html, dash_table
-from dash.dependencies import Input, Output
+from dash.dependencies import Input, Output, State
 import pandas as pd
 import numpy as np
 
 from src.app.components.data.data_processing import get_processed_data
-from src.app.components.taxa_tab_components.layout import taxa_selection_page
+from src.app.components.taxa_tab_components.layout import taxa_selection_page, TAXA_IMAGES, TAXA_COLORS
+from src.app.components.data.data_processing import get_filter_options
 from src.app.components.taxa_tab_components.analytics_components import filter_data_by_taxon
 from src.app.components.taxa_tab_components.visualization_components import (
     create_map_figure,
@@ -25,8 +27,8 @@ from src.app.components.taxa_tab_components.species_enrichment import (
 
 
 def register_callbacks(app):
-    @app.callback(Output("page-content", "children"), Input("url", "pathname"))
-    def display_page(pathname: str):
+    @app.callback(Output("page-content", "children"), Input("url", "pathname"), State("url", "search"))
+    def display_page(pathname: str, search_query: str | None = None):
         processed_data = get_processed_data()
 
         # Home
@@ -200,7 +202,7 @@ def register_callbacks(app):
             return html.Div([
                 html.Div([
                     html.Div([
-                        dcc.Link("← Taxa", href="/taxa", className="breadcrumb-link"),
+                        dcc.Link("← Taxa", href=f"/taxa{search_query or ''}", className="breadcrumb-link"),
                         html.Span(f"/ {taxon_name}", className="breadcrumb-current"),
                     ], className="breadcrumb"),
                     html.H2(f"{taxon_name} Studies", className="taxa-title"),
@@ -297,5 +299,137 @@ def register_callbacks(app):
             return dashboard_layout
 
         # Not found
-    from src.app.components.main import not_found_page
-    return not_found_page()
+        from src.app.components.main import not_found_page
+        return not_found_page()
+
+    # Explore by Taxa: Sort control updates grid and live region
+    # Initialize sort dropdown from URL or localStorage
+    @app.callback(
+        Output("taxa-sort", "value"),
+        [Input("url", "search"), Input("taxa-sort-store", "data")],
+        State("url", "pathname"),
+        prevent_initial_call=False,
+    )
+    def init_sort_value(search: str, store_data, pathname: str):
+        if pathname != "/taxa":
+            return dash.no_update
+        valid = {"az", "za", "most", "least"}
+        value = None
+        if search:
+            try:
+                from urllib.parse import parse_qs
+                qs = parse_qs(search.lstrip("?"))
+                cand = (qs.get("sort", [None]) or [None])[0]
+                if cand in valid:
+                    value = cand
+            except Exception:
+                value = None
+        if not value and isinstance(store_data, dict):
+            cand = store_data.get("value")
+            if cand in valid:
+                value = cand
+        if value not in valid:
+            value = "az"
+        return value
+
+    # When sort changes, update URL query and localStorage
+    @app.callback(
+        [Output("url", "search", allow_duplicate=True), Output("taxa-sort-store", "data", allow_duplicate=True)],
+        Input("taxa-sort", "value"),
+        State("url", "pathname"),
+        prevent_initial_call=True,
+    )
+    def persist_sort_to_url_and_store(sort_value: str, pathname: str):
+        if pathname != "/taxa":
+            return dash.no_update, dash.no_update
+        valid = {"az", "za", "most", "least"}
+        value = sort_value if sort_value in valid else "az"
+        search = f"?sort={value}"
+        return search, {"value": value}
+
+    # Explore by Taxa: Sort control updates grid and live region
+    @app.callback(
+        [Output("taxa-card-grid", "children"), Output("taxa-sort-aria", "children")],
+        [Input("taxa-sort", "value"), Input("url", "search")],
+        State("url", "pathname"),
+        prevent_initial_call=False,
+    )
+    def sort_taxa_grid(sort_value: str, search: str, pathname: str):
+        if pathname != "/taxa":
+            return dash.no_update, dash.no_update
+        # Defaults
+        if not sort_value:
+            # Fallback to URL search param
+            value = None
+            if search:
+                try:
+                    from urllib.parse import parse_qs
+                    qs = parse_qs(search.lstrip("?"))
+                    cand = (qs.get("sort", [None]) or [None])[0]
+                    value = cand
+                except Exception:
+                    value = None
+            sort_value = value or "az"
+
+        processed = get_processed_data()
+        # Count unique studies per order (by Title, fallback DOI/Link)
+        if "Title" in processed.columns:
+            dedup = processed.drop_duplicates(subset="Title")
+        elif "DOI/Link" in processed.columns:
+            dedup = processed.drop_duplicates(subset="DOI/Link")
+        else:
+            dedup = processed
+
+        study_counts = (
+            dedup.groupby("Taxa Order List").size().to_dict()
+            if "Taxa Order List" in dedup.columns
+            else {}
+        )
+
+        # Taxa list from filter options to ensure consistent set
+        filter_opts = get_filter_options()
+        taxa_options = filter_opts.get("taxa_options", [])
+        taxa_names = [opt["value"] for opt in taxa_options if opt.get("value") and opt["value"] != "all"]
+        taxa_names = list(dict.fromkeys(taxa_names))  # preserve order
+
+        # Sorting strategies
+        if sort_value == "az":
+            ordered = sorted(taxa_names)
+            aria = "Sorted by Alphabetical A to Z."
+        elif sort_value == "za":
+            ordered = sorted(taxa_names, reverse=True)
+            aria = "Sorted by Alphabetical Z to A."
+        elif sort_value == "most":
+            ordered = sorted(
+                taxa_names,
+                key=lambda t: (-int(study_counts.get(t, 0)), t)
+            )
+            aria = "Sorted by Most studied first."
+        elif sort_value == "least":
+            ordered = sorted(
+                taxa_names,
+                key=lambda t: (int(study_counts.get(t, 0)), t)
+            )
+            aria = "Sorted by Least studied first."
+        else:
+            ordered = sorted(taxa_names)
+            aria = "Sorted by Alphabetical A to Z."
+
+        # Build cards
+        cards = []
+        for taxa in ordered:
+            img_src = TAXA_IMAGES.get(taxa, "/assets/taxa/default.png")
+            color = TAXA_COLORS.get(taxa, "#e5e7eb")
+            hover_rgba = color + "1A" if isinstance(color, str) and len(color) == 7 else color
+            cards.append(
+                dcc.Link([
+                    html.Div([
+                        html.Div([
+                            html.Img(src=img_src, className="taxa-card-img", alt=taxa, style={}),
+                        ], className="taxa-card-img-ring", style={"background": color}),
+                        html.Div(taxa, className="taxa-card-title")
+                    ], className="taxa-card", style={"--taxa-accent": color, "--taxa-hover": hover_rgba})
+                ], href=f"/taxa/{taxa}{search or ''}", className="taxa-link")
+            )
+
+        return cards, aria
