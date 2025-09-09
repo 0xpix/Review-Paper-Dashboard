@@ -29,6 +29,29 @@ class DataProcessor:
         self.gdf = self.load_gdf()
         self.gdf['geometry'] = self.gdf.geometry.buffer(0)  # Fix invalid geometries
         self.country_mapping = self._build_country_mapping()
+        # Normalization map for taxa orders: common names/variants -> scientific order
+        self.order_normalization: Dict[str, str] = {
+            # Scientific orders (accept lowercase too)
+            'carnivora': 'Carnivora',
+            'chiroptera': 'Chiroptera',
+            'primates': 'Primates',
+            'rodentia': 'Rodentia',
+            'artiodactyla': 'Artiodactyla',
+            'proboscidea': 'Proboscidea',
+            'scandentia': 'Scandentia',
+            # Common names/variants mapped to orders
+            'carnivores': 'Carnivora',
+            'carnivore': 'Carnivora',
+            'bats': 'Chiroptera',
+            'bat': 'Chiroptera',
+            'rodents': 'Rodentia',
+            'rodent': 'Rodentia',
+            'artiodactyls': 'Artiodactyla',
+            'proboscideans': 'Proboscidea',
+            'proboscidean': 'Proboscidea',
+            'treeshrew': 'Scandentia',
+            'treeshrews': 'Scandentia',
+        }
 
     @staticmethod
     @cache.memoize(timeout=3600) if cache else (lambda f: f)
@@ -112,11 +135,30 @@ class DataProcessor:
         """Run all processing: ML categories, country mapping, taxa order splitting/exploding."""
         df = process_ml_categories(self.data, method='split', standardize=True)
         df = self.add_country_columns(df)
-        df['Taxa Order List'] = (
-            df['Taxa Order']
-            .str.split(r'[;,]')
-            .apply(lambda x: [t.strip().capitalize() for t in x if t and isinstance(x, list)])
-        )
+        # Normalize taxa to order-level scientific names only
+        def _normalize_order_tokens(cell: Any) -> Optional[List[str]]:
+            if pd.isna(cell):
+                return None
+            tokens = [t.strip() for t in str(cell).split(';')]
+            # Also split commas in case of mixed separators
+            split_tokens = []
+            for tok in tokens:
+                split_tokens.extend([s.strip() for s in tok.split(',') if s.strip()])
+            seen = set()
+            normalized: List[str] = []
+            for tok in split_tokens:
+                key = tok.lower()
+                # Map via normalization dict; if already a scientific order, keep
+                mapped = self.order_normalization.get(key)
+                if not mapped:
+                    # If token looks like a Latin order but case differs
+                    mapped = self.order_normalization.get(key.lower())
+                if mapped and mapped not in seen:
+                    seen.add(mapped)
+                    normalized.append(mapped)
+            return normalized if normalized else None
+
+        df['Taxa Order List'] = df['Taxa Order'].apply(_normalize_order_tokens)
         df = df.explode('Taxa Order List').reset_index(drop=True)
         return df
 
