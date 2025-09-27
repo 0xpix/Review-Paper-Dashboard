@@ -117,6 +117,7 @@ STATUS_COLOR = {
 
 
 # --------- Enrichment cache & lookup ----------
+ENABLE_SPECIES_ENRICHMENT_ONLINE = str(os.getenv("ENABLE_SPECIES_ENRICHMENT_ONLINE", "0")).lower() in {"1", "true", "yes"}
 DATA_CACHE_PATH = os.path.join("data", "taxa_enrichment_cache.json")
 
 
@@ -149,7 +150,7 @@ def _rate_sleep():
 
 
 def _gbif_common_name(sci: str) -> Optional[str]:
-    if not requests:
+    if not ENABLE_SPECIES_ENRICHMENT_ONLINE or not requests:
         return None
     try:
         _rate_sleep()
@@ -187,7 +188,7 @@ def _gbif_common_name(sci: str) -> Optional[str]:
 
 
 def _itis_common_name(sci: str) -> Optional[str]:
-    if not requests:
+    if not ENABLE_SPECIES_ENRICHMENT_ONLINE or not requests:
         return None
     try:
         _rate_sleep()
@@ -227,7 +228,7 @@ def _itis_common_name(sci: str) -> Optional[str]:
 
 
 def _wikidata_common_name(sci: str) -> Optional[str]:
-    if not requests:
+    if not ENABLE_SPECIES_ENRICHMENT_ONLINE or not requests:
         return None
     try:
         _rate_sleep()
@@ -286,11 +287,13 @@ def _confidence_score(exact_species: bool, has_en_vernacular: bool, cross_agree:
     return max(0.0, min(1.0, score))
 
 
+@lru_cache(maxsize=2048)
 def lookup_common_name(scientific_name: Optional[str]) -> str:
     res = enrich_common_name(scientific_name)
     return res.get("common_name", "—")
 
 
+@lru_cache(maxsize=2048)
 def enrich_common_name(scientific_name: Optional[str]) -> Dict[str, Any]:
     """Return enrichment dict with common name provenance and confidence.
     Keys: common_name, common_name_source, enrichment_confidence, enrichment_notes
@@ -342,24 +345,25 @@ def enrich_common_name(scientific_name: Optional[str]) -> Dict[str, Any]:
         }
         _save_cache(cache)
         return {"common_name": common, "common_name_source": "manual", "enrichment_confidence": conf, "enrichment_notes": "seed mapping"}
-    # External lookups
+    # External lookups (optional; disabled by default)
     results: List[Tuple[str, str]] = []  # (name, source)
-    gbif = _gbif_common_name(sci)
-    if gbif:
-        results.append((gbif, "gbif"))
-    elif fallback:
-        gbif_fb = _gbif_common_name(fallback)
-        if gbif_fb:
-            results.append((gbif_fb, "gbif"))
-    itis = _itis_common_name(sci)
-    if itis:
-        results.append((itis, "itis"))
-    wd = _wikidata_common_name(sci)
-    if wd:
-        results.append((wd, "wikidata"))
-    iucn = _iucn_common_name(sci)
-    if iucn:
-        results.append((iucn, "iucn"))
+    if ENABLE_SPECIES_ENRICHMENT_ONLINE:
+        gbif = _gbif_common_name(sci)
+        if gbif:
+            results.append((gbif, "gbif"))
+        elif fallback:
+            gbif_fb = _gbif_common_name(fallback)
+            if gbif_fb:
+                results.append((gbif_fb, "gbif"))
+        itis = _itis_common_name(sci)
+        if itis:
+            results.append((itis, "itis"))
+        wd = _wikidata_common_name(sci)
+        if wd:
+            results.append((wd, "wikidata"))
+        iucn = _iucn_common_name(sci)
+        if iucn:
+            results.append((iucn, "iucn"))
     chosen: Optional[Tuple[str, str]] = results[0] if results else None
     cross_agree = False
     if results and len({n.lower() for n, _ in results}) == 1:
