@@ -20,6 +20,7 @@ src/models/xgb_randforest/
 results/
 
 # Ignore cache files
+__pycache__/
 src/data/species_cache.sqlite
 .ipynb_checkpoints
 cache-directory/*
