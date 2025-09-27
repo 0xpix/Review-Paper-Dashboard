@@ -25,5 +25,5 @@ src/data/species_cache.sqlite
 .ipynb_checkpoints
 cache-directory/*
 
-# Ignore test folder
-test/
+# Cleaned artifacts
+data/clean/
