@@ -54,6 +54,42 @@ def update_legend(click_data):
                     *taxa_items
                 ], className="legend-details")
 
+                # --- Species Section (Collapsible) ---
+                try:
+                    # Import here to avoid circular imports
+                    from src.app.components.data.species_expansion import explode_species
+
+                    species_df = country_data.copy()
+                    # Prefer exploded species for accurate counts
+                    try:
+                        exploded = explode_species(species_df)
+                    except Exception:
+                        exploded = species_df
+
+                    # Use the unified Species column; skip unspecified
+                    species_series = exploded.get('Species')
+                    if species_series is not None:
+                        species_series = species_series.dropna()
+                        species_series = species_series[species_series.astype(str).str.strip().ne('Not specified')]
+                        species_counts = species_series.value_counts()
+                    else:
+                        species_counts = []
+
+                    species_items = [
+                        html.P(f"• {species}: {count}", className="legend-category")
+                        for species, count in species_counts.items()
+                    ] if hasattr(species_counts, 'items') else [html.P("No species data available", className="legend-category")]
+
+                    species_section = html.Details([
+                        html.Summary("🧬 Species", className="legend-summary"),
+                        *species_items
+                    ], className="legend-details")
+                except Exception:
+                    species_section = html.Details([
+                        html.Summary("🧬 Species", className="legend-summary"),
+                        html.P("No species data available", className="legend-category")
+                    ], className="legend-details")
+
                 # --- Processing Steps Section (Collapsible) ---
                 processing_steps = []
                 for entry in country_data['Preprocessing Methods'].dropna():
@@ -124,6 +160,7 @@ def update_legend(click_data):
                     html.H3("🧠 Summary of ML & Data Usage", className="legend-subtitle"),
                     *ml_cat_section,
                     taxa_section,
+                    species_section,
                     processing_section,
                     ml_algo_section,
                     papers_section,
