@@ -2,7 +2,7 @@ import plotly.graph_objects as go
 from dash import Input, Output, State, html, dcc, callback_context
 import pandas as pd
 from src.app.app import app
-from src.app.components.data.data_processing import get_data_processor, get_processed_data, get_filter_options, get_geojson_data
+from src.app.components.data.data_processing import get_data_processor, get_processed_data, get_filter_options, get_geojson_data, get_gdf
 
 @app.callback(
     Output("conditional-dropdowns", "children"),
@@ -689,7 +689,8 @@ def aggregate_country_data(filtered_data):
     country_counts = country_counts.rename(columns={'id': 'study_count'})
 
     # Merge with country geodata
-    merged_data = get_data_processor().gdf.merge(
+    base_gdf = get_gdf()
+    merged_data = base_gdf.merge(
         country_counts,
         left_on='NAME',
         right_on='Country',
@@ -720,11 +721,12 @@ def update_map(filter_data_store):
     fig = go.Figure()
 
     # Base layer (all countries in light gray)
+    base_gdf = get_gdf()
     fig.add_trace(
         go.Choroplethmapbox(
             geojson=get_geojson_data(),
-            locations=get_data_processor().gdf["NAME"],
-            z=[0] * len(get_data_processor().gdf),
+            locations=base_gdf["NAME"],
+            z=[0] * len(base_gdf),
             colorscale=[[0, "rgba(220,220,220,0.3)"], [1, "rgba(220,220,220,0.3)"]],
             featureidkey="properties.NAME",
             showscale=False,
