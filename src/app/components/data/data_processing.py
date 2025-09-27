@@ -7,10 +7,13 @@ sys.path.append(os.path.abspath(os.path.join(os.getcwd(), '..')))
 
 import pandas as pd
 import geopandas as gpd
+import pickle
+import time
 from src.app.components.data.ml_category_processor import process_ml_categories
 from typing import List, Dict, Any, Optional
 from flask_caching import Cache
 from src.app.cache_config import cache
+from src.app.components.data.species_expansion import expand_species, explode_species
 
 class DataProcessor:
     """
@@ -20,14 +23,17 @@ class DataProcessor:
                  excel_path: str = "data/processed/Data Extraction Table.xlsx",
                  shapefile_path: str = "data/shapefile/ne_110m_admin_0_countries.shp",
                  sheet_name: str = "Included-papers",
-                 header: int = 1):
+                 header: int = 1,
+                 details_sheet: str = "Details-On-Multiple-Species"):
         self.excel_path = excel_path
         self.shapefile_path = shapefile_path
         self.sheet_name = sheet_name
         self.header = header
+        self.details_sheet = details_sheet
         self.data = self.load_data()
-        self.gdf = self.load_gdf()
-        self.gdf['geometry'] = self.gdf.geometry.buffer(0)  # Fix invalid geometries
+        # Defer shapefile loading until needed (map or fallback country matching)
+        self.gdf: Optional[gpd.GeoDataFrame] = None
+        self.species_report = None  # type: Optional[pd.DataFrame]
         self.country_mapping = self._build_country_mapping()
         # Normalization map for taxa orders: common names/variants -> scientific order
         self.order_normalization: Dict[str, str] = {
@@ -54,14 +60,27 @@ class DataProcessor:
         }
 
     @staticmethod
-    @cache.memoize(timeout=3600) if cache else (lambda f: f)
     def load_data(excel_path="data/processed/Data Extraction Table.xlsx", sheet_name="Included-papers", header=1):
+        # Avoid Flask cache lookup during offline usage (e.g., tests/scripts) by not memoizing here
         return pd.read_excel(excel_path, sheet_name=sheet_name, header=header)
 
     @staticmethod
-    @cache.memoize(timeout=3600) if cache else (lambda f: f)
     def load_gdf(shapefile_path="data/shapefile/ne_110m_admin_0_countries.shp"):
+        # Avoid Flask cache lookup during offline usage
         return gpd.read_file(shapefile_path)
+
+    def _ensure_gdf(self) -> gpd.GeoDataFrame:
+        if self.gdf is None:
+            gdf = self.load_gdf(self.shapefile_path)
+            # Only fix invalid geometries if needed
+            try:
+                invalid = ~gdf.geometry.is_valid
+                if getattr(invalid, 'any', lambda: False)():
+                    gdf['geometry'] = gdf.geometry.buffer(0)
+            except Exception:
+                pass
+            self.gdf = gdf
+        return self.gdf
 
     def _build_country_mapping(self) -> Dict[str, str]:
         """Return mapping from region-specific names to shapefile country names."""
@@ -114,11 +133,12 @@ class DataProcessor:
                 mapped.append(self.country_mapping[country])
             else:
                 # Try to find a partial match in the shapefile
-                matches = self.gdf[self.gdf['NAME'].str.contains(country, case=False, na=False)]
+                gdf = self._ensure_gdf()
+                matches = gdf[gdf['NAME'].str.contains(country, case=False, na=False)]
                 if len(matches) > 0:
                     mapped.append(matches.iloc[0]['NAME'])
                 else:
-                    matches = self.gdf[self.gdf['SOVEREIGNT'].str.contains(country, case=False, na=False)]
+                    matches = gdf[gdf['SOVEREIGNT'].str.contains(country, case=False, na=False)]
                     if len(matches) > 0:
                         mapped.append(matches.iloc[0]['SOVEREIGNT'])
         # If nothing could be mapped, return the placeholder to retain the row
@@ -136,25 +156,72 @@ class DataProcessor:
         df['Country'] = df['mapped_countries']
         return df
 
-    @cache.memoize(timeout=3600) if cache else (lambda f: f)
     def process(self) -> pd.DataFrame:
-        """Run all processing: ML categories, country mapping, taxa order splitting/exploding."""
-        df = process_ml_categories(self.data, method='split', standardize=True)
+        # Lightweight on-disk cache to speed up app startup and navigation
+        cache_path = os.path.join("cache-directory", "processed_data_cache.pkl")
+        try:
+            if os.path.exists(cache_path):
+                mtime = os.path.getmtime(cache_path)
+                src_mtime = os.path.getmtime(self.excel_path)
+                if mtime >= src_mtime:
+                    with open(cache_path, "rb") as f:
+                        cached = pickle.load(f)
+                        if isinstance(cached, dict) and "df" in cached:
+                            self.species_report = cached.get("species_report")
+                            return cached["df"]
+        except Exception:
+            pass
+        """Run all processing: data normalization, species expansion, ML categories, country mapping, taxa order splitting/exploding."""
+        # 1) Load main and details sheets (details optional)
+        main_df = self.data.copy()
+        # Attempt to load details sheet robustly (case-insensitive and variant names)
+        details_df = None
+        try:
+            details_df = pd.read_excel(self.excel_path, sheet_name=self.details_sheet)
+        except Exception:
+            # Fallback: inspect workbook for best-match sheet name
+            try:
+                xls = pd.ExcelFile(self.excel_path)
+                target = str(self.details_sheet).lower().replace(" ", "-").replace("_", "-")
+                # candidates containing all keywords
+                def norm(s: str) -> str:
+                    return s.lower().strip()
+                def slug(s: str) -> str:
+                    return norm(s).replace(" ", "-").replace("_", "-")
+                best = None
+                for name in xls.sheet_names:
+                    sl = slug(name)
+                    if all(k in sl for k in ["detail", "multiple", "species"]):
+                        best = name
+                        break
+                    if sl == target:
+                        best = name
+                        break
+                if best:
+                    try:
+                        details_df = pd.read_excel(self.excel_path, sheet_name=best, header=0)
+                    except Exception:
+                        # Last resort with default header inference
+                        details_df = pd.read_excel(self.excel_path, sheet_name=best)
+            except Exception:
+                details_df = None
+
+        # 2) Expand species ('Multiple' -> explicit list), add canonical fields
+        main_df, report_df = expand_species(main_df, details_df)
+        # store for external scripts/QA
+        self.species_report = report_df
+
+        # 2.a) Quick validation: ensure no literal 'Multiple' in canonical fields
+        if 'Species' in main_df.columns:
+            mask_mult = main_df['Species'].fillna("").str.strip().str.lower() == 'multiple'
+            if mask_mult.any():
+                # Replace with display string or placeholder
+                main_df.loc[mask_mult, 'Species'] = main_df.loc[mask_mult, 'Species Display'].replace({"": "Not specified", "—": "Not specified"})
+
+        # 3) ML category processing on updated df
+        df = process_ml_categories(main_df, method='split', standardize=True)
         df = self.add_country_columns(df)
-        # Normalize unspecified/ambiguous species to placeholders
-        ambiguous_tokens = {"multiple", "multiple species", "various", "several", "unspecified", "unknown", "mixed", "spp.", "sp.", "genus"}
-        def _normalize_species(val: Any) -> str:
-            if pd.isna(val):
-                return "Not specified"
-            s = str(val).strip()
-            if not s:
-                return "Not specified"
-            low = s.lower()
-            if any(tok in low for tok in ambiguous_tokens):
-                return "Not specified"
-            return s
-        if 'Species' in df.columns:
-            df['Species'] = df['Species'].apply(_normalize_species)
+        # Species canonical fields already set by expansion; ensure Common Name placeholder for unspecified species
         # Ensure a manual Common Name placeholder for unspecified species so UI shows '–'
         if 'Common Name' not in df.columns:
             df['Common Name'] = None
@@ -188,11 +255,23 @@ class DataProcessor:
 
         df['Taxa Order List'] = df['Taxa Order'].apply(_normalize_order_tokens)
         df = df.explode('Taxa Order List').reset_index(drop=True)
+        # Save lightweight cache
+        try:
+            os.makedirs(os.path.dirname(cache_path), exist_ok=True)
+            with open(cache_path, "wb") as f:
+                pickle.dump({"df": df, "species_report": self.species_report}, f)
+        except Exception:
+            pass
         return df
 
     def get_geojson(self) -> Any:
         """Return GeoJSON for the map."""
-        return self.gdf[['NAME', 'SOVEREIGNT', 'geometry']].__geo_interface__
+        gdf = self._ensure_gdf()
+        return gdf[['NAME', 'SOVEREIGNT', 'geometry']].__geo_interface__
+
+    def get_gdf(self) -> gpd.GeoDataFrame:
+        """Return the countries GeoDataFrame, ensuring it's loaded."""
+        return self._ensure_gdf()
 
     @cache.memoize(timeout=3600) if cache else (lambda f: f)
     def extract_filter_options(self, processed_data: pd.DataFrame) -> Dict[str, Any]:
@@ -211,7 +290,12 @@ class DataProcessor:
         for taxa in taxa_order:
             if taxa and taxa != 'all':
                 taxa_data = processed_data[processed_data['Taxa Order List'] == taxa]
-                species = sorted(taxa_data['Species'].dropna().unique())
+                # Use exploded species list for accurate filtering options
+                try:
+                    taxa_data_exp = explode_species(taxa_data)
+                except Exception:
+                    taxa_data_exp = taxa_data
+                species = sorted(pd.Series(taxa_data_exp['Species']).dropna().unique())
                 species_by_taxa[taxa] = [{"label": "All Species", "value": "all"}] + [{"label": s, "value": s} for s in species]
         # Regions
         region_broad_options = [{"label": "All Regions", "value": "all"}] + [
@@ -301,6 +385,7 @@ _data_processor = None
 _processed_data = None
 _filter_options = None
 _geojson_data = None
+_gdf_cached = None
 
 def get_data_processor():
     global _data_processor
@@ -325,3 +410,9 @@ def get_geojson_data():
     if _geojson_data is None:
         _geojson_data = get_data_processor().get_geojson()
     return _geojson_data
+
+def get_gdf():
+    global _gdf_cached
+    if _gdf_cached is None:
+        _gdf_cached = get_data_processor().get_gdf()
+    return _gdf_cached
