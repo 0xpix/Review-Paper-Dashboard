@@ -24,6 +24,7 @@ from src.app.components.taxa_tab_components.species_enrichment import (
     build_species_table_rows,
     enrich_taxa_dataframe,
 )
+from src.app.components.data.species_expansion import explode_species
 
 
 def register_callbacks(app):
@@ -43,9 +44,19 @@ def register_callbacks(app):
         # Taxa detail page
         if pathname and pathname.startswith("/taxa/"):
             taxon_name = pathname.split("/taxa/", 1)[1]
+            # Counting mode via query string: ?count=species|paper
+            counting_mode = "paper"
+            try:
+                from urllib.parse import parse_qs
+                qs = parse_qs((search_query or "").lstrip("?"))
+                cm = (qs.get("count", ["paper"]) or ["paper"])[0]
+                if cm in {"paper", "species"}:
+                    counting_mode = cm
+            except Exception:
+                counting_mode = "paper"
 
             # Filter data by selected taxon
-            df, analytics_df, n_studies = filter_data_by_taxon(processed_data, taxon_name)
+            df, analytics_df, n_studies = filter_data_by_taxon(processed_data, taxon_name, counting_mode)
 
             # Map and top countries
             country_counts = None
@@ -87,10 +98,15 @@ def register_callbacks(app):
 
             # Species enriched table (only when named species exist)
             species_table = None
-            if not analytics_df.empty and "Species" in analytics_df.columns:
-                specific_df = analytics_df[
-                    ~analytics_df["Species"].fillna("").str.strip().str.lower().isin({"", "multiple", "not specified"})
-                ]
+            if not analytics_df.empty and ("Species" in analytics_df.columns or "Species List" in analytics_df.columns):
+                # Use exploded species to list specific species even in per-paper mode
+                try:
+                    species_df = explode_species(analytics_df)
+                except Exception:
+                    species_df = analytics_df
+                base_col = "Species" if "Species" in species_df.columns else "Species List"
+                svals = species_df[base_col].astype(str).str.strip().str.lower()
+                specific_df = species_df[~svals.isin({"", "multiple", "not specified", "—"})]
                 if not specific_df.empty:
                     table_rows = build_species_table_rows(specific_df, taxon_name)
                     if table_rows:
