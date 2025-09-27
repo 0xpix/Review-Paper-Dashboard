@@ -9,6 +9,12 @@ app:
 dashboard:
 	@python -m src.run
 
+#-----------------
+# Data pipeline
+#-----------------
+data:
+	@python -m scripts.validate_species_expansion
+
 #------------------
 # Cleaning folders
 #------------------
