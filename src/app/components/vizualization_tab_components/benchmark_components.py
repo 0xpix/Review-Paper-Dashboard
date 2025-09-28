@@ -105,7 +105,7 @@ benchmark_filters = html.Div([
             html.Label("Label Mode:", className="sidebar-label"),
             dcc.Dropdown(
                 id="benchmark-label-mode",
-                value="authors_year",
+                value="first_author_year",
                 clearable=False,
                 options=[
                   {"label": "Authors (Year)", "value": "authors_year"},
