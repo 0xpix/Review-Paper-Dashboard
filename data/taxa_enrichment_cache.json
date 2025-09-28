@@ -1,0 +1,873 @@
+{
+  "Panthera leo": {
+    "common_name": "Lion",
+    "common_name_source": "manual",
+    "enrichment_confidence": "0.8",
+    "enrichment_notes": "seed mapping",
+    "last_updated": "2025-09-26T17:03:06.239211Z"
+  },
+  "Rattus rattus": {
+    "common_name": "Black rat",
+    "common_name_source": "manual",
+    "enrichment_confidence": "0.8",
+    "enrichment_notes": "seed mapping",
+    "last_updated": "2025-09-26T17:03:06.239238Z"
+  },
+  "Homo sapiens": {
+    "common_name": "Human",
+    "common_name_source": "manual",
+    "enrichment_confidence": "0.8",
+    "enrichment_notes": "seed mapping",
+    "last_updated": "2025-09-26T17:03:06.239250Z"
+  },
+  "Gorilla gorilla": {
+    "common_name": "Western gorilla",
+    "common_name_source": "manual",
+    "enrichment_confidence": "0.8",
+    "enrichment_notes": "seed mapping",
+    "last_updated": "2025-09-26T17:03:06.239259Z"
+  },
+  "Pongo pygmaeus": {
+    "common_name": "Bornean orangutan",
+    "common_name_source": "manual",
+    "enrichment_confidence": "0.8",
+    "enrichment_notes": "seed mapping",
+    "last_updated": "2025-09-26T17:03:06.239270Z"
+  },
+  "Pteropus vampyrus": {
+    "common_name": "Large flying fox",
+    "common_name_source": "manual",
+    "enrichment_confidence": "0.8",
+    "enrichment_notes": "seed mapping",
+    "last_updated": "2025-09-26T17:03:06.239278Z"
+  },
+  "Cervus elaphus": {
+    "common_name": "Red deer",
+    "common_name_source": "manual",
+    "enrichment_confidence": "0.8",
+    "enrichment_notes": "seed mapping",
+    "last_updated": "2025-09-26T17:03:06.239287Z"
+  },
+  "Cervus nippon": {
+    "common_name": "Sika deer",
+    "common_name_source": "manual",
+    "enrichment_confidence": "0.8",
+    "enrichment_notes": "seed mapping",
+    "last_updated": "2025-09-26T17:03:06.239295Z"
+  },
+  "Sus scrofa domestica": {
+    "common_name": "Domestic pig",
+    "common_name_source": "manual",
+    "enrichment_confidence": "0.8",
+    "enrichment_notes": "seed mapping",
+    "last_updated": "2025-09-26T17:03:06.239303Z"
+  },
+  "Sus scrofa": {
+    "common_name": "Wild boar",
+    "common_name_source": "manual",
+    "enrichment_confidence": "0.8",
+    "enrichment_notes": "seed mapping",
+    "last_updated": "2025-09-26T17:03:06.239312Z"
+  },
+  "Indri indri": {
+    "common_name": "Indri",
+    "common_name_source": "manual",
+    "enrichment_confidence": "0.8",
+    "enrichment_notes": "seed mapping",
+    "last_updated": "2025-09-26T17:03:06.239320Z"
+  },
+  "Varecia variegata": {
+    "common_name": "Black-and-white ruffed lemur",
+    "common_name_source": "manual",
+    "enrichment_confidence": "0.8",
+    "enrichment_notes": "seed mapping",
+    "last_updated": "2025-09-26T17:03:06.239329Z"
+  },
+  "Hylobates albibarbis": {
+    "common_name": "Bornean white-bearded gibbon",
+    "common_name_source": "manual",
+    "enrichment_confidence": "0.8",
+    "enrichment_notes": "seed mapping",
+    "last_updated": "2025-09-26T17:03:06.239337Z"
+  },
+  "Hylobates muelleri": {
+    "common_name": "Müller's gibbon",
+    "common_name_source": "manual",
+    "enrichment_confidence": "0.8",
+    "enrichment_notes": "seed mapping",
+    "last_updated": "2025-09-26T17:03:06.239345Z"
+  },
+  "Nomascus hainanus": {
+    "common_name": "Hainan gibbon",
+    "common_name_source": "manual",
+    "enrichment_confidence": "0.8",
+    "enrichment_notes": "seed mapping",
+    "last_updated": "2025-09-26T17:03:06.239353Z"
+  },
+  "Hylobates funereus": {
+    "common_name": "Bornean grey gibbon",
+    "common_name_source": "manual",
+    "enrichment_confidence": "0.8",
+    "enrichment_notes": "seed mapping",
+    "last_updated": "2025-09-26T17:03:06.239362Z"
+  },
+  "Rousettus aegyptiacus": {
+    "common_name": "Egyptian fruit bat",
+    "common_name_source": "manual",
+    "enrichment_confidence": "0.8",
+    "enrichment_notes": "seed mapping",
+    "last_updated": "2025-09-26T17:03:06.239370Z"
+  },
+  "Not specified": {
+    "common_name": "–",
+    "common_name_source": "manual",
+    "pathogens": "—",
+    "pathogens_source": "none",
+    "enrichment_confidence": "0.9",
+    "enrichment_notes": "manual value in dataset",
+    "last_updated": "2025-09-26T17:03:33.229184Z"
+  },
+  "Canis latrans": {
+    "common_name": "coyote",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "1.0",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T08:41:01.100738Z",
+    "pathogens": "Rabies lyssavirus (some species)",
+    "pathogens_source": "review"
+  },
+  "Rattus rattus; Micromys minutus; Rattus norvegicus; Apodemus flavicollis; Apodemus sylvaticus; Mus musculus; Sorex araneus; Arvicola amphibius; Sorex minutus; Muscardinus avellanarius; Crocidura leucodon; Apodemus agrarius; Microtus agrestis; Crocidura russula; Glis glis; Crocidura suaveolens; Neomys fodiens; Dryomys nitedula": {
+    "common_name": "black rat",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "1.0",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T10:23:13.321401Z",
+    "pathogens": "Hantaviruses; Leptospira spp.",
+    "pathogens_source": "review"
+  },
+  "Apodemus agrarius": {
+    "common_name": "Striped Field Mouse",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "1.0",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T06:15:15.194787Z"
+  },
+  "Apodemus flavicollis": {
+    "common_name": "Yellow-necked Mouse",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "0.8",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T06:15:20.527492Z"
+  },
+  "Apodemus sylvaticus": {
+    "common_name": "wood mouse",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "1.0",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T06:15:31.529669Z"
+  },
+  "Arvicola amphibius": {
+    "common_name": "European water vole",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "1.0",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T06:15:39.850077Z"
+  },
+  "Crocidura leucodon": {
+    "common_name": "Bicolored Shrew",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "1.0",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T06:15:45.166016Z"
+  },
+  "Crocidura russula": {
+    "common_name": "Greater white-toothed shrew",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "1.0",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T06:15:56.147778Z"
+  },
+  "Crocidura suaveolens": {
+    "common_name": "Lesser White Toothed Shrew",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "1.0",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T06:16:04.420952Z"
+  },
+  "Dryomys nitedula": {
+    "common_name": "Forest Dormouse",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "1.0",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T06:16:12.010814Z"
+  },
+  "Glis glis": {
+    "common_name": "edible doormouse",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "0.8",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T06:16:18.291186Z"
+  },
+  "Human infants; Canis familiaris; Pan troglodytes; Tupaia belangeri": {
+    "common_name": "—",
+    "common_name_source": "fallback",
+    "enrichment_confidence": "0",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T10:22:54.472077Z",
+    "pathogens": "Simian retroviruses (occupational, some taxa)",
+    "pathogens_source": "review"
+  },
+  "Panthera pardus; Neofelis nebulosa; Panthera leo; Panthera onca": {
+    "common_name": "leopard",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "1.0",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T08:41:01.102085Z",
+    "pathogens": "Rabies lyssavirus (some species)",
+    "pathogens_source": "review"
+  },
+  "Canis lupus; Canis latrans": {
+    "common_name": "gray wolf",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "1.0",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T08:41:01.101243Z",
+    "pathogens": "Rabies lyssavirus (some species)",
+    "pathogens_source": "review"
+  },
+  "Canis familiaris": {
+    "common_name": "dog",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "0.8",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T06:16:36.244709Z"
+  },
+  "Canis lupus": {
+    "common_name": "gray wolf",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "0.8",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T06:16:41.220511Z"
+  },
+  "Human infants": {
+    "common_name": "—",
+    "common_name_source": "fallback",
+    "enrichment_confidence": "0",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T06:16:45.094729Z"
+  },
+  "Neofelis nebulosa": {
+    "common_name": "clouded leopard",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "1.0",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T06:16:56.082657Z"
+  },
+  "Pan troglodytes": {
+    "common_name": "chimpanzee",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "1.0",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T06:17:00.860831Z"
+  },
+  "Panthera onca": {
+    "common_name": "jaguar",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "1.0",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T06:17:05.395335Z"
+  },
+  "Panthera pardus": {
+    "common_name": "leopard",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "1.0",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T06:17:11.061895Z"
+  },
+  "Tupaia belangeri": {
+    "common_name": "Northern Treeshrew",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "1.0",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T06:17:16.378765Z"
+  },
+  "Micromys minutus": {
+    "common_name": "Harvest Mouse",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "1.0",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T06:17:24.226185Z"
+  },
+  "Microtus agrestis": {
+    "common_name": "field vole",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "1.0",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T06:17:35.285713Z"
+  },
+  "Mus musculus": {
+    "common_name": "house mouse",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "1.0",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T06:17:41.632214Z"
+  },
+  "Muscardinus avellanarius": {
+    "common_name": "hazel dormouse",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "1.0",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T06:17:48.221677Z"
+  },
+  "Neomys fodiens": {
+    "common_name": "Eurasian water shrew",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "1.0",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T06:18:00.737102Z"
+  },
+  "Rattus norvegicus": {
+    "common_name": "brown rat",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "1.0",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T06:18:11.620075Z"
+  },
+  "Sorex araneus": {
+    "common_name": "common shrew",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "1.0",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T06:18:16.816235Z"
+  },
+  "Sorex minutus": {
+    "common_name": "Eurasian pygmy shrew",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "1.0",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T06:18:26.193612Z"
+  },
+  "Elephas maximus": {
+    "common_name": "Asian elephant",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "0.8",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T08:40:58.349997Z",
+    "pathogens": "—",
+    "pathogens_source": "review"
+  },
+  "Eptesicus fuscus; Lasionycteris noctivagans; Lasiurus borealis; Lasiurus cinereus; Myotis grisescens; Myotis lucifugus; Myotis sodalis; Myotis septentrionalis; Myotis leibii; Nycticeius humeralis; Perimyotis subflavus": {
+    "common_name": "big brown bat",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "1.0",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T09:24:47.106334Z",
+    "pathogens": "Rabies lyssavirus; SARS-related coronaviruses (some species)",
+    "pathogens_source": "review"
+  },
+  "Rhinopoma muscatellum; Taphozous perforatus; Pipistrellus kuhli; Rhyneptesicus nasutus; Eptesicus bottae; Rousettus aegyptiacus; Myotis emarginatus; Asellia tridens": {
+    "common_name": "Small Mouse-tailed Bat",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "1.0",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T09:24:47.106778Z",
+    "pathogens": "Rabies lyssavirus; SARS-related coronaviruses (some species)",
+    "pathogens_source": "review"
+  },
+  "Pipistrellus pipistrellus; Pipistrellus nathusii; Pipistrellus pygmaeus; Nyctalus noctula; Barbastella barbastellus; Myotis species; Myotis daubentonii; Myotis myotis; Myotis mystacinus; Myotis nattereri; Myotis brandtii; Plecotus species; Plecotus austriacus; Nyctaloid group; Nyctalus leisleri; Eptesicus serotinus; Eptesicus nilssonii; Vespertilio murinus": {
+    "common_name": "Common Pipistrelle",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "1.0",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T09:24:47.106568Z",
+    "pathogens": "Rabies lyssavirus; SARS-related coronaviruses (some species)",
+    "pathogens_source": "review"
+  },
+  "Barbastella pacifica; Eptesicus japonensis; Eptesicus nilssonii; Hipposideros turpis; Hypsugo alaschanicus; Miniopterus fuliginosus; Miniopterus fuscus; Murina hilgendorfi; Murina ryukyuana; Murina ussuriensis; Myotis bombinus; Myotis frater; Myotis gracilis; Myotis ikonnikovi; Myotis macrodactylus; Myotis petax; Myotis pruinosus; Myotis rufoniger; Myotis yanbarensis; Nyctalus aviator; Pipistrellus abramus; Plecotus sacrimontis; Rhinolophus cornutus; Rhinolophus ferrumequinum; Rhinolophus pumilus; Rhinolophus perditus; Tadarida latouchei; Vespertilio murinus; Vespertilio sinensis": {
+    "common_name": "Japanese Barbastelle",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "1.0",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T09:24:47.106002Z",
+    "pathogens": "Rabies lyssavirus; SARS-related coronaviruses (some species)",
+    "pathogens_source": "review"
+  },
+  "Asellia tridens": {
+    "common_name": "Geoffroy's Trident Leaf-nosed Bat",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "0.8",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T08:26:19.334338Z"
+  },
+  "Barbastella barbastellus": {
+    "common_name": "Western Barbastelle",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "1.0",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T08:26:24.443653Z"
+  },
+  "Barbastella pacifica": {
+    "common_name": "Japanese Barbastelle",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "1.0",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T08:26:35.714108Z"
+  },
+  "Eptesicus bottae": {
+    "common_name": "Botta's Serotine",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "1.0",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T08:26:42.262703Z"
+  },
+  "Eptesicus fuscus": {
+    "common_name": "big brown bat",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "1.0",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T08:26:47.401401Z"
+  },
+  "Eptesicus japonensis": {
+    "common_name": "Japanese Short-tailed Bat",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "0.8",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T08:26:53.739917Z"
+  },
+  "Eptesicus nilssonii": {
+    "common_name": "Northern Bat",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "1.0",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T08:26:59.483568Z"
+  },
+  "Eptesicus serotinus": {
+    "common_name": "Serotine Bat",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "0.8",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T08:27:04.784977Z"
+  },
+  "Hipposideros turpis": {
+    "common_name": "Lesser Leaf-nosed Bat",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "0.8",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T08:27:10.962503Z"
+  },
+  "Hypsugo alaschanicus": {
+    "common_name": "Alashanian Pipistrelle",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "1.0",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T08:27:15.684131Z"
+  },
+  "Lasionycteris noctivagans": {
+    "common_name": "silver-haired bat",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "1.0",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T08:27:20.507314Z"
+  },
+  "Lasiurus borealis": {
+    "common_name": "Eastern Red Bat",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "0.8",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T08:27:25.955547Z"
+  },
+  "Lasiurus cinereus": {
+    "common_name": "Hoary Bat",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "1.0",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T08:27:33.849006Z"
+  },
+  "Miniopterus fuliginosus": {
+    "common_name": "Asian Bent-winged Bat",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "0.8",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T08:27:38.183332Z"
+  },
+  "Miniopterus fuscus": {
+    "common_name": "Southeast Asian Long-fingered Bat",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "1.0",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T08:27:43.839293Z"
+  },
+  "Murina hilgendorfi": {
+    "common_name": "Hilgendorf's Tube-nosed Bat",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "1.0",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T08:27:49.669992Z"
+  },
+  "Murina ryukyuana": {
+    "common_name": "Ryukyu Tube-nosed Bat",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "1.0",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T08:27:54.541588Z"
+  },
+  "Murina ussuriensis": {
+    "common_name": "Ussurian Tube-nosed Bat",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "0.8",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T08:28:01.731649Z"
+  },
+  "Myotis bombinus": {
+    "common_name": "Far Eastern Myotis",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "1.0",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T08:28:06.555752Z"
+  },
+  "Myotis brandtii": {
+    "common_name": "Brandts myotis",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "0.8",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T08:28:11.533515Z"
+  },
+  "Myotis daubentonii": {
+    "common_name": "Daubenton's Bat",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "0.8",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T08:28:17.321205Z"
+  },
+  "Myotis emarginatus": {
+    "common_name": "Geoffroy's Bat",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "1.0",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T08:28:22.962669Z"
+  },
+  "Myotis frater": {
+    "common_name": "Fraternal Myotis",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "1.0",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T08:28:29.995532Z"
+  },
+  "Myotis gracilis": {
+    "common_name": "—",
+    "common_name_source": "fallback",
+    "enrichment_confidence": "0",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T08:28:34.280097Z"
+  },
+  "Myotis grisescens": {
+    "common_name": "gray bat",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "0.8",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T08:28:39.543165Z"
+  },
+  "Myotis ikonnikovi": {
+    "common_name": "Ikonnikov's Myotis",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "0.8",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T08:28:44.928236Z"
+  },
+  "Myotis leibii": {
+    "common_name": "Eastern Small-footed Myotis",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "0.8",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T08:28:50.479432Z"
+  },
+  "Myotis lucifugus": {
+    "common_name": "Kleines Nordamerika-mausohr",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "1.0",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T08:28:58.890987Z"
+  },
+  "Myotis macrodactylus": {
+    "common_name": "Big-footed Myotis",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "1.0",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T08:29:07.449823Z"
+  },
+  "Myotis myotis": {
+    "common_name": "greater mouse-eared bat",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "1.0",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T08:29:15.810041Z"
+  },
+  "Myotis mystacinus": {
+    "common_name": "Common Whiskered Bat",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "0.8",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T08:29:21.358827Z"
+  },
+  "Myotis nattereri": {
+    "common_name": "Natterer's Bat",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "1.0",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T08:29:26.649530Z"
+  },
+  "Myotis petax": {
+    "common_name": "Eastern Water Bat",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "0.8",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T08:29:33.283822Z"
+  },
+  "Myotis pruinosus": {
+    "common_name": "Frosted Myotis",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "1.0",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T08:29:38.657772Z"
+  },
+  "Myotis rufoniger": {
+    "common_name": "Black-winged Myotis",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "1.0",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T08:29:49.872603Z"
+  },
+  "Myotis septentrionalis": {
+    "common_name": "Murin Nordique",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "0.8",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T08:29:56.143446Z"
+  },
+  "Myotis sodalis": {
+    "common_name": "Indiana Myotis",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "1.0",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T08:30:02.569897Z"
+  },
+  "Myotis species": {
+    "common_name": "—",
+    "common_name_source": "fallback",
+    "enrichment_confidence": "0",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T08:30:14.864675Z"
+  },
+  "Myotis yanbarensis": {
+    "common_name": "Yanbaru Myotis",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "1.0",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T08:30:26.306011Z"
+  },
+  "Nyctaloid group": {
+    "common_name": "—",
+    "common_name_source": "fallback",
+    "enrichment_confidence": "0",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T08:30:35.297858Z"
+  },
+  "Nyctalus aviator": {
+    "common_name": "Birdlike Noctule",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "1.0",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T08:30:41.560812Z"
+  },
+  "Nyctalus leisleri": {
+    "common_name": "Lesser noctule",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "1.0",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T08:30:46.977883Z"
+  },
+  "Nyctalus noctula": {
+    "common_name": "Noctule Bat",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "0.8",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T08:30:56.055738Z"
+  },
+  "Nycticeius humeralis": {
+    "common_name": "evening bat",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "1.0",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T08:31:02.053212Z"
+  },
+  "Perimyotis subflavus": {
+    "common_name": "Blondin De Cuvier",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "0.8",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T08:31:07.961494Z"
+  },
+  "Pipistrellus abramus": {
+    "common_name": "Japanese Pipistrelle",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "1.0",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T08:31:18.313044Z"
+  },
+  "Pipistrellus kuhli": {
+    "common_name": "Kuhl's pipistrelle",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "1.0",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T08:31:28.811669Z"
+  },
+  "Pipistrellus nathusii": {
+    "common_name": "Nathusius's Bat",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "1.0",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T08:31:36.918123Z"
+  },
+  "Pipistrellus pipistrellus": {
+    "common_name": "Common Pipistrelle",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "1.0",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T08:31:45.473837Z"
+  },
+  "Pipistrellus pygmaeus": {
+    "common_name": "Soprano Pipistrelle",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "1.0",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T08:31:52.150641Z"
+  },
+  "Plecotus austriacus": {
+    "common_name": "Grey Long-eared Bat",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "0.8",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T08:31:59.075691Z"
+  },
+  "Plecotus sacrimontis": {
+    "common_name": "Japanese Long-eared Bat",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "1.0",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T08:32:10.341086Z"
+  },
+  "Plecotus species": {
+    "common_name": "—",
+    "common_name_source": "fallback",
+    "enrichment_confidence": "0",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T08:32:16.379191Z"
+  },
+  "Rhinolophus cornutus": {
+    "common_name": "Little Japanese Horseshoe Bat",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "1.0",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T08:32:34.068063Z"
+  },
+  "Rhinolophus ferrumequinum": {
+    "common_name": "greater horseshoe bat",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "1.0",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T08:32:42.206947Z"
+  },
+  "Rhinolophus perditus": {
+    "common_name": "Imaizumi's Horseshoe Bat",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "0.8",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T08:32:53.938844Z"
+  },
+  "Rhinolophus pumilus": {
+    "common_name": "Okinawa Horseshoe Bat",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "1.0",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T08:32:59.638221Z"
+  },
+  "Rhinopoma muscatellum": {
+    "common_name": "Small Mouse-tailed Bat",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "1.0",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T08:33:05.472596Z"
+  },
+  "Rhyneptesicus nasutus": {
+    "common_name": "Persian Serotine",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "0.8",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T08:33:11.298401Z"
+  },
+  "Tadarida latouchei": {
+    "common_name": "La Touche's Free-tailed Bat",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "1.0",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T08:33:17.296101Z"
+  },
+  "Taphozous perforatus": {
+    "common_name": "Egyptian Tomb Bat",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "0.8",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T08:33:23.095629Z"
+  },
+  "Vespertilio murinus": {
+    "common_name": "Parti-coloured Bat",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "1.0",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T08:33:31.170095Z"
+  },
+  "Vespertilio sinensis": {
+    "common_name": "Asian Particolored Bat",
+    "common_name_source": "gbif",
+    "enrichment_confidence": "1.0",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T08:33:38.505071Z"
+  },
+  "Chimpanzees; Mandrills; Red-capped mangabeys; Mixed group": {
+    "common_name": "—",
+    "common_name_source": "fallback",
+    "enrichment_confidence": "0",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T10:22:54.471810Z",
+    "pathogens": "Simian retroviruses (occupational, some taxa)",
+    "pathogens_source": "review"
+  },
+  "Chimpanzees": {
+    "common_name": "—",
+    "common_name_source": "fallback",
+    "enrichment_confidence": "0",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T08:40:52.844986Z"
+  },
+  "Mandrills": {
+    "common_name": "—",
+    "common_name_source": "fallback",
+    "enrichment_confidence": "0",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T08:40:52.848132Z"
+  },
+  "Mixed group": {
+    "common_name": "—",
+    "common_name_source": "fallback",
+    "enrichment_confidence": "0",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T08:40:52.850886Z"
+  },
+  "Red-capped mangabeys": {
+    "common_name": "—",
+    "common_name_source": "fallback",
+    "enrichment_confidence": "0",
+    "enrichment_notes": "",
+    "last_updated": "2025-09-27T08:40:52.853885Z"
+  }
+}
