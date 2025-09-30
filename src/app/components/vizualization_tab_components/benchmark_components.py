@@ -92,7 +92,6 @@ benchmark_filters = html.Div([
             dcc.RadioItems(
                 id="benchmark-agg",
                 value="mean",
-                options=[{"label":"Mean (± Std)","value":"mean"},{"label":"Median (± IQR/2)","value":"median"}],
                 inline=True,
                 style={"marginBottom": "10px"}
             )
